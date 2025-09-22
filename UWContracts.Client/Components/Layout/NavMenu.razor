@@ -1,0 +1,15 @@
+﻿@using UWContractManager.Components.ViewModel
+<MudNavMenu>
+  <MudNavLink Href="" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Home">UWContracts</MudNavLink>
+  <MudNavLink Href="RFPUpdatePage" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Update">RFP Update</MudNavLink>
+  <MudNavLink Href="PaRateCategoriesPage" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Category">PA Rate Categories</MudNavLink>
+  <MudNavLink Href="changeLogPage" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.TableChart">Change Logs</MudNavLink>
+  </MudNavMenu>
+
+
+@code {
+
+  [CascadingParameter(Name = "authorizationViewModel")]
+  private AuthorizationViewModel authorizationViewModel { get; set; }
+
+}

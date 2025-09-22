@@ -1,0 +1,351 @@
+﻿@page "/PaRateCategoriesPage"
+@using System.ComponentModel
+@using UWContractManager.Components.Helpers
+@using UWContracts.Client.Components.Model
+@inject IJSRuntime _jsRuntime
+
+<MudContainer MaxWidth="MaxWidth.Large" Class="mt-4">
+@if (isLoading)
+{
+    <div class="loading-overlay">
+        <MudProgressCircular Indeterminate="true" Color="Color.Primary" Size="Size.Large"/>
+    </div>
+}
+
+<MudPaper Class="pa-4">
+
+<MudGrid>
+@if (_paRateCategory == null)
+{
+    
+        <MudItem xs="12" md="3" Style="margin-top: 30px; display: flex; justify-content: center;">
+            <MudContainer>
+                <MudText Typo="Typo.h5" Style="font-weight: bold;">Employer</MudText>
+                <MudTextField @bind-Value="_employerNumber" Label="Employer Number" Class="mb-3"/>
+                    <MudTextField @bind-Value="_employerName" Label="Employer Name" Class="mb-3"/>
+                <MudDivider Class="my-4"/>
+
+                <MudText Typo="Typo.h5" Style="font-weight: bold;">Renewal</MudText>
+                <MudSelect T="int" Label="Status" @bind-Value="_selectedStatus" Class="mb-3">
+                    @foreach (var status in Enum.GetValues(typeof(Enums.SubmissionStatus)).Cast<Enums.SubmissionStatus>())
+                    {
+                    var statusValue = Convert.ToInt32(status);
+                    var description = GetEnumDescription(status);
+                    <MudSelectItem Value="@statusValue">@description</MudSelectItem>
+                    }
+                </MudSelect>
+                <MudSelect T="string" Label="Trust" @bind-Value="_selectedTrustAbbr" Class="mb-3">
+                    @foreach (var trust in _trusts)
+                    {
+                        <MudSelectItem Value="@trust.Abbr">@trust.Abbr</MudSelectItem>
+                    }
+                </MudSelect>
+                <MudDatePicker @bind-Value="_effectiveDate" Label="Effective Date" Class="mb-3"/>
+
+                <MudButton Class="mt-4 mr-2" Variant="Variant.Filled" Color="Color.Primary" OnClick="Filter">Apply Filter</MudButton>
+                <MudButton Class="mt-4" Variant="Variant.Outlined" Color="Color.Secondary" OnClick="Reset">Reset</MudButton>
+            </MudContainer>
+        </MudItem>
+    
+
+    <MudItem xs="12" md="9" Style="margin-top: 30px;">
+        <MudContainer>
+            <MudTable FixedHeader="true" Dense="true" RowsPerPage="10"
+                      T="PaEmployerList" Items="FilteredPaEmployerList"
+                      Hover="true" Breakpoint="Breakpoint.Sm" @ref="mudTable"
+                      RowClass="cursor-pointer" RowClassFunc="SelectedRowClassFunc" OnRowClick="RowClickEvent" SortLabel="Sort">
+                <ToolBarContent>
+                    <MudText Typo="Typo.h5" Style="font-weight: bold;">PaEmployer List</MudText>
+                    <MudSpacer />
+                    <MudTextField @bind-Value="searchString" Placeholder="Search" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" IconSize="Size.Medium" Class="mt-0 mr-2" />
+                </ToolBarContent>
+                <HeaderContent>
+                    <MudTh><MudTableSortLabel SortBy="new Func<PaEmployerList, object>(x => x.EmployerName)">Employer Name</MudTableSortLabel></MudTh>
+                    <MudTh><MudTableSortLabel SortBy="new Func<PaEmployerList, object>(x => x.EmployerNumber)">Employer Number</MudTableSortLabel></MudTh>
+                    <MudTh><MudTableSortLabel SortBy="new Func<PaEmployerList, object>(x => x.EffectiveDate)">Effective Date</MudTableSortLabel></MudTh>
+                    <MudTh><MudTableSortLabel SortBy="new Func<PaEmployerList, object>(x => x.Status)">Status</MudTableSortLabel></MudTh>
+                    <MudTh><MudTableSortLabel SortBy="new Func<PaEmployerList, object>(x => x.Guid)">GUID</MudTableSortLabel></MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd DataLabel="Employer Name">@context.EmployerName</MudTd>
+                    <MudTd DataLabel="Employer Number">@context.EmployerNumber</MudTd>
+                    <MudTd DataLabel="Effective Date">@context.EffectiveDate.ToString("yyyy-MM-dd")</MudTd>
+                    <MudTd DataLabel="Status">
+                        @GetEnumDescription((Enums.SubmissionStatus)context.Status)
+                    </MudTd>
+                    <MudTd DataLabel="Guid">@context.Guid</MudTd>
+                </RowTemplate>
+                <PagerContent>
+                    <MudTablePager PageSizeOptions="new int[] { 10, 20, 30, 50, 100 }" />
+                </PagerContent>
+            </MudTable>
+        </MudContainer>
+    </MudItem>
+}
+@if (_paRateCategory != null)
+{
+    <MudItem xs="12" md="12" Style="margin-bottom: 10px;">
+        <MudText Typo="Typo.h5" Style="color:lightseagreen; font-weight: bold;">PA Rate Categories</MudText>
+    </MudItem>
+    <MudItem xs="12" sm="6">
+        <MudTextField ShrinkLabel Label="Employer Number" @bind-Value="_employerNumber" Disabled="true"/>
+    </MudItem>
+    <MudItem xs="12" sm="6">
+        <MudTextField ShrinkLabel Label="Employer Name" @bind-Value="_employerName" Disabled="true"/>
+    </MudItem>
+    <MudItem xs="12" sm="6">
+        <MudTextField ShrinkLabel Label="Effective Date" @bind-Value="_effectiveDate" Disabled="true"/>
+    </MudItem>
+    <MudContainer>
+        <MudText Typo="Typo.h6">Rate Information</MudText>
+        <MudGrid>
+            <MudItem xs="12" sm="6">
+                <MudTextField ShrinkLabel Label="Age Banded Blue" @bind-Value="_paRateCategory.AgeBandedBlue" Disabled="true"/>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField ShrinkLabel Label="Age Banded Kaiser" @bind-Value="_paRateCategory.AgeBandedKaiser" Disabled="true"/>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField ShrinkLabel Label="Composite Blue" @bind-Value="_paRateCategory.CompositeBlue" Disabled="true"/>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField ShrinkLabel Label="Composite Kaiser" @bind-Value="_paRateCategory.CompositeKaiser" Disabled="true"/>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField ShrinkLabel Label="Load" @bind-Value="_paRateCategory.Load" Disabled="true"/>
+            </MudItem>
+        </MudGrid>
+    </MudContainer>
+}
+<MudItem xs="12" md="12">
+    <MudContainer>
+        <MudGrid >
+            <MudItem xs="12" sm="12" Style="display: flex; justify-content: center; align-items: center; margin-bottom: 50px;">
+                @if (_employerSelected)
+                {
+                    @if (_paRateCategory == null)
+                    {
+                        <MudItem xs="12" sm="12" Style="display: flex; justify-content: center; align-items: center; margin-bottom: 50px;">
+                            <MudButton Variant="Variant.Filled" Color="Color.Tertiary" OnClick="LoadPaRateCategories" Style="margin-left: 10px;">Load PA Rate Categories</MudButton>
+                        </MudItem>
+                    }
+
+                    @if (isPaRateCategoryValid)
+                    {
+                        <MudButton Variant="Variant.Filled" Color="Color.Tertiary" OnClick="LoadAnotherGroupNumber" Style="margin-left: 10px;">Load another PA Rate Categories</MudButton>
+                    }
+                }
+            </MudItem>
+
+        </MudGrid>
+    </MudContainer>
+</MudItem>
+</MudGrid>
+</MudPaper>
+</MudContainer>
+
+@code {
+    private bool _employerSelected = false;
+    private bool guidFromURL = false;
+    private bool isLoading = false;
+    private bool _isBiit = false;
+    private bool _isBiaw = false;
+    private UWContractRecord _contractRecord;
+    private string _guid;
+    private int? _employerNumber = null;
+    private string? _employerName = null;
+    private int? _employerStatus = null;
+    private string? _statusDefinition = "All";
+    private int? _status = null;
+    private DateTime? _effectiveDate = null;
+    private int _selectedStatus = 101;
+    private string searchString;
+    private string? _selectedTrustAbbr;
+    private bool isPaRateCategoryValid => _paRateCategory != null;
+    private string _searchLoadText;
+    private List<Trust> _trusts = new();
+    private IEnumerable<PaEmployerList> _paEmployerList = new List<PaEmployerList>();
+    private List<string> _rateErrorMessages = new List<string>();
+    private List<string> clickedEvents = new();
+    List<string> _selectedMedicalPlans;
+    private ClaimsPrincipal _user;
+    private string _email;
+    GenerateRateDto _generateRateDto;
+    private Enums.HealthEquityType _selectedHealthEquityType = Enums.HealthEquityType.NULL;
+    private int selectedRowNumber = -1;
+    private MudTable<PaEmployerList> mudTable;
+    private PaRateCategory _paRateCategory;
+
+    private IEnumerable<PaEmployerList> FilteredPaEmployerList => _paEmployerList.Where(item =>
+        string.IsNullOrWhiteSpace(searchString) ||
+        item.EmployerName.Contains(searchString, StringComparison.OrdinalIgnoreCase) ||
+        item.EmployerNumber.ToString().Contains(searchString, StringComparison.OrdinalIgnoreCase) ||
+        item.Guid.Contains(searchString, StringComparison.OrdinalIgnoreCase));
+    private string SelectedRowClassFunc(PaEmployerList element, int rowNumber)
+    {
+        if (selectedRowNumber == rowNumber)
+        {
+            selectedRowNumber = -1;
+            clickedEvents.Add("Selected Row: All");
+            return string.Empty;
+        }
+
+        if (mudTable.SelectedItem != null && mudTable.SelectedItem.Equals(element))
+        {
+            selectedRowNumber = rowNumber;
+            clickedEvents.Add($"Selected Row: {rowNumber}");
+
+            return "selected";
+        }
+        return string.Empty;
+    }
+    private void RowClickEvent(TableRowClickEventArgs<PaEmployerList> tableRowClickEventArgs)
+    {
+        var clickedElement = tableRowClickEventArgs.Item;
+        _guid = clickedElement.Guid;
+        _employerName = clickedElement.EmployerName;
+        _employerNumber = clickedElement.EmployerNumber;
+        _effectiveDate = clickedElement.EffectiveDate;
+        _employerSelected = true;
+    }
+    
+    private string GetEnumDescription(Enum value)
+    {
+        var field = value.GetType().GetField(value.ToString());
+        var attribute = field?.GetCustomAttributes(typeof(DescriptionAttribute), false)
+            .FirstOrDefault() as DescriptionAttribute;
+        _statusDefinition = attribute?.Description ?? value.ToString();
+        return attribute?.Description ?? value.ToString();
+    }
+    
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            isLoading = false;
+            var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+            _user = authState.User;
+            _email = _user.Identity.Name;
+
+            // Get the current URI and parse the query parameters
+            var uri = Navigation.ToAbsoluteUri(Navigation.Uri);
+            if (QueryHelpers.ParseQuery(uri.Query).TryGetValue("guid", out var guidValue))
+            {
+                _guid = guidValue;
+            }
+
+            if (!string.IsNullOrEmpty(_guid))
+            {
+                guidFromURL = true;
+                Filter();
+            }
+
+            _trusts = await UWContractManagerService.GetTrusts();
+        }
+        catch (Exception e)
+        {
+            LogError("PaRateCategoriesRecord Initialize Error: ", e);
+            ShowDialog("Error", "Pa Rate Categories Record had an error starting. Please contact IT.");
+            await Reset();
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+    
+    private async Task LoadPaRateCategories()
+    {
+        try
+        {
+            isLoading = true;
+            int employerNumber = _employerNumber ?? 0; // Use 0 or any default fallback
+            DateTime effectiveDate = _effectiveDate ?? DateTime.Today; 
+            _paRateCategory = await UWContractManagerService.GetPaRateCategories(employerNumber,effectiveDate);
+            if (_paRateCategory is null)
+            {
+                ShowDialog("Error", "PA Rate Categories is null");
+                isLoading = false;
+                return;
+            }
+            _guid = _paRateCategory.PaEmployerGuid;
+            isLoading = false;
+        }
+        catch (Exception e)
+        {
+            LogError("PaRateCategoriesRecord Error: ", e);
+            ShowDialog("Error", "Pa Rate Categories Record had an error fetching information. Please contact IT.");
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    #region Log Methods
+
+    private void LogError(string context, Exception e)
+    {
+        Console.WriteLine($"{context} | Error: {e.Message}");
+    }
+
+    #endregion
+
+
+    #region Dialog and Error Messages Methods
+
+    private async void ShowDialog(string title, string message)
+    {
+        await DialogService.ShowMessageBox(title, message);
+    }
+
+    private void AddErrorMessage(string message)
+    {
+        _rateErrorMessages.Add(message);
+    }
+
+    private void ShowCombinedErrorMessages()
+    {
+        if (_rateErrorMessages.Any())
+        {
+            ShowDialog("Please check the following: ", string.Join(", ", _rateErrorMessages));
+        }
+    }   
+
+    #endregion
+    
+    private async Task LoadAnotherGroupNumber()
+    {
+       await Reset();
+    }
+
+    private async Task Reset()
+    {
+        await JSRuntime.InvokeVoidAsync("reloadWithoutParams");
+    }
+    
+    private async Task Filter()
+    {
+        try
+        {
+            var filterParam = new PaEmployerFilter
+            {
+                EmployerName = _employerName,
+                EmployerNumber = _employerNumber,
+                Status = _selectedStatus == 101 ? (int?)null : _selectedStatus,
+                Trust = _selectedTrustAbbr,
+                EffectiveDate = _effectiveDate,
+                Guid = _guid
+            };
+
+            _paEmployerList = await UWContractManagerService.GetPaEmployers(filterParam);
+            
+        }
+        catch (Exception e)
+        {
+            LogError("UW Contract Initialize Error: ", e);
+            ShowDialog("Error", "No PaEmployer/s returned.Please contact IT.");
+        }
+    }
+    
+}

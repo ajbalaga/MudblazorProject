@@ -1,0 +1,34 @@
+﻿@using UWContracts.Client.Components.Model
+<MudDialog>
+    <DialogContent>
+        <MudText Typo="Typo.h6">The following values will be updated:</MudText>
+        <MudText>
+            <br />
+            • Age-Banded Blue: @(_paRateCategory.AgeBandedBlue ?? "—") → @(_selectedRateType ?? "—")<br />
+            • Age-Banded Kaiser: @(_paRateCategory.AgeBandedKaiser ?? "—") → @(_selectedKpRateType ?? "—")<br />
+            • Composite Blue: @(_paRateCategory.CompositeBlue ?? "—") → @(_selectedRateTypeC ?? "—")<br />
+            • Composite Kaiser: @(_paRateCategory.CompositeKaiser ?? "—") → @(_selectedKpRateTypeC ?? "—")<br />
+            • Load: @(_paRateCategory.Load ?? "—") → @(_selectedLoadCode ?? "—")<br /><br />
+            <b>Note:</b> A null value or a value identical to the existing one indicates no update is required for that field.
+        </MudText>
+    </DialogContent>
+
+    <DialogActions>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Confirm">OK</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Secondary" OnClick="Cancel">Cancel</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] MudDialogInstance MudDialog { get; set; }
+
+    [Parameter] public PaRateCategory _paRateCategory { get; set; }
+    [Parameter] public string _selectedRateType { get; set; }
+    [Parameter] public string _selectedKpRateType { get; set; }
+    [Parameter] public string _selectedRateTypeC { get; set; }
+    [Parameter] public string _selectedKpRateTypeC { get; set; }
+    [Parameter] public string _selectedLoadCode { get; set; }
+
+    void Confirm() => MudDialog.Close(DialogResult.Ok(true));
+    void Cancel() => MudDialog.Cancel();
+}

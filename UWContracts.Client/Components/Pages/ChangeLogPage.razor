@@ -1,0 +1,79 @@
+﻿@page "/changeLogPage"
+@using UWContracts.Client.Components.Model
+
+<MudTable FixedHeader="true" Dense="true"
+          T="ChangeLog" Items="FilteredChangeRecords"
+          Hover="true" Breakpoint="Breakpoint.Sm" SortLabel="Sort By">
+  <ToolBarContent>
+    <MudText Typo="Typo.h5" Class="ml-2" Style="color:lightseagreen; font-weight: bold;">Change Logs</MudText>
+    <MudSpacer/>
+    <MudTextField @bind-Value="searchString" Placeholder="Search" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" IconSize="Size.Medium" Class="mt-0 mr-2"/>
+  </ToolBarContent>
+  <HeaderContent>
+    <MudTh>
+      <MudTableSortLabel SortBy="new Func<ChangeLog, object>(x => x.ID)">ID</MudTableSortLabel>
+    </MudTh>
+    <MudTh>
+      <MudTableSortLabel SortBy="new Func<ChangeLog, object>(x => x.RelatedGuid)">Related GUID</MudTableSortLabel>
+    </MudTh>
+    <MudTh>
+      <MudTableSortLabel SortBy="new Func<ChangeLog, object>(x => x.ChangeDate)">Change Date</MudTableSortLabel>
+    </MudTh>
+    <MudTh>
+      <MudTableSortLabel SortBy="new Func<ChangeLog, object>(x => x.ChangeForm)">Change Form</MudTableSortLabel>
+    </MudTh>
+    <MudTh>
+      <MudTableSortLabel SortBy="new Func<ChangeLog, object>(x => x.ChangeField)">Change Field</MudTableSortLabel>
+    </MudTh>
+    <MudTh>
+      <MudTableSortLabel SortBy="new Func<ChangeLog, object>(x => x.ChangeUser)">Change User</MudTableSortLabel>
+    </MudTh>
+    <MudTh>
+      <MudTableSortLabel SortBy="new Func<ChangeLog, object>(x => x.BeforeValue)">Before Value</MudTableSortLabel>
+    </MudTh>
+    <MudTh>
+      <MudTableSortLabel SortBy="new Func<ChangeLog, object>(x => x.AfterValue)">After Value</MudTableSortLabel>
+    </MudTh>
+    <MudTh>
+      <MudTableSortLabel SortBy="new Func<ChangeLog, object>(x => x.EmployerNumber)">Employer Number</MudTableSortLabel>
+    </MudTh>
+  </HeaderContent>
+  <RowTemplate>
+    <MudTd DataLabel="ID">@context.ID</MudTd>
+    <MudTd DataLabel="Related Guid">@context.RelatedGuid</MudTd>
+    <MudTd DataLabel="Change Date">@context.ChangeDate</MudTd>
+    <MudTd DataLabel="Change Form">@context.ChangeForm</MudTd>
+    <MudTd DataLabel="Change Field">@context.ChangeField</MudTd>
+    <MudTd DataLabel="Change User">@context.ChangeUser</MudTd>
+    <MudTd DataLabel="Before Value">@context.BeforeValue</MudTd>
+    <MudTd DataLabel="After Value">@context.AfterValue</MudTd>
+    <MudTd DataLabel="Employer Number">@context.EmployerNumber</MudTd>
+  </RowTemplate>
+  <PagerContent>
+    <MudTablePager PageSizeOptions="new int[] { 10, 15, 20, 30, 40, 50, 100 }"/>
+  </PagerContent>
+</MudTable>
+
+@code {
+  public string searchString;
+
+  private IEnumerable<ChangeLog> _changeRecordsList = new List<ChangeLog>();
+
+  protected override async Task OnInitializedAsync()
+  {
+    _changeRecordsList = await UWContractManagerService.GetAllChangeLogsAsync();
+  }
+
+  private IEnumerable<ChangeLog> FilteredChangeRecords => _changeRecordsList.Where(changeLog =>
+    string.IsNullOrWhiteSpace(searchString) ||
+    (changeLog.ID?.Contains(searchString, StringComparison.OrdinalIgnoreCase) ?? false) ||
+    (changeLog.RelatedGuid?.Contains(searchString, StringComparison.OrdinalIgnoreCase) ?? false) ||
+    (changeLog.ChangeDate.ToString().Contains(searchString, StringComparison.OrdinalIgnoreCase)) ||
+    (changeLog.ChangeForm?.Contains(searchString, StringComparison.OrdinalIgnoreCase) ?? false) ||
+    (changeLog.ChangeField?.Contains(searchString, StringComparison.OrdinalIgnoreCase) ?? false) ||
+    (changeLog.ChangeUser?.Contains(searchString, StringComparison.OrdinalIgnoreCase) ?? false) ||
+    (changeLog.BeforeValue?.Contains(searchString, StringComparison.OrdinalIgnoreCase) ?? false) ||
+    (changeLog.AfterValue?.Contains(searchString, StringComparison.OrdinalIgnoreCase) ?? false) ||
+    (changeLog.EmployerNumber.ToString().Contains(searchString, StringComparison.OrdinalIgnoreCase)));
+
+}

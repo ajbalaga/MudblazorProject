@@ -1,0 +1,1284 @@
+﻿@page "/"
+@using System.ComponentModel
+@using System.Net
+@using UWContractManager.Components.Helpers
+@using UWContracts.Client.Components.Model
+@inject IJSRuntime _jsRuntime
+
+
+<MudContainer MaxWidth="MaxWidth.Large" Class="mt-4">
+@if (isLoading)
+{
+    <div class="loading-overlay">
+        <MudProgressCircular Indeterminate="true" Color="Color.Primary" Size="Size.Large"/>
+    </div>
+}
+
+<MudPaper Class="pa-4">
+
+<MudGrid>
+@if (_contractRecord == null)
+{
+    
+        <MudItem xs="12" md="3" Style="margin-top: 30px; display: flex; justify-content: center;">
+            <MudContainer>
+                <MudText Typo="Typo.h5" Style="font-weight: bold;">Employer</MudText>
+                <MudTextField @bind-Value="_employerNumber" Label="Employer Number" Class="mb-3"/>
+                    <MudTextField @bind-Value="_employerName" Label="Employer Name" Class="mb-3"/>
+                <MudDivider Class="my-4"/>
+
+                <MudText Typo="Typo.h5" Style="font-weight: bold;">Renewal</MudText>
+                <MudSelect T="int" Label="Status" @bind-Value="_selectedStatus" Class="mb-3">
+                    @foreach (var status in Enum.GetValues(typeof(Enums.SubmissionStatus)).Cast<Enums.SubmissionStatus>())
+                    {
+                    var statusValue = Convert.ToInt32(status);
+                    var description = GetEnumDescription(status);
+                    <MudSelectItem Value="@statusValue">@description</MudSelectItem>
+                    }
+                </MudSelect>
+                <MudSelect T="string" Label="Trust" @bind-Value="_selectedTrustAbbr" Class="mb-3">
+                    @foreach (var trust in _trusts)
+                    {
+                        <MudSelectItem Value="@trust.Abbr">@trust.Abbr</MudSelectItem>
+                    }
+                </MudSelect>
+                <MudDatePicker @bind-Value="_effectiveDate" Label="Effective Date" Class="mb-3"/>
+
+                <MudButton Class="mt-4 mr-2" Variant="Variant.Filled" Color="Color.Primary" OnClick="Filter">Apply Filter</MudButton>
+                <MudButton Class="mt-4" Variant="Variant.Outlined" Color="Color.Secondary" OnClick="Reset">Reset</MudButton>
+            </MudContainer>
+        </MudItem>
+    
+
+    <MudItem xs="12" md="9" Style="margin-top: 30px;">
+        <MudContainer>
+            <MudTable FixedHeader="true" Dense="true" RowsPerPage="10"
+                      T="PaEmployerList" Items="FilteredPaEmployerList"
+                      Hover="true" Breakpoint="Breakpoint.Sm" @ref="mudTable"
+                      RowClass="cursor-pointer" RowClassFunc="SelectedRowClassFunc" OnRowClick="RowClickEvent" SortLabel="Sort">
+                <ToolBarContent>
+                    <MudText Typo="Typo.h5" Style="font-weight: bold;">PaEmployer List</MudText>
+                    <MudSpacer />
+                    <MudTextField @bind-Value="searchString" Placeholder="Search" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" IconSize="Size.Medium" Class="mt-0 mr-2" />
+                </ToolBarContent>
+                <HeaderContent>
+                    <MudTh><MudTableSortLabel SortBy="new Func<PaEmployerList, object>(x => x.EmployerName)">Employer Name</MudTableSortLabel></MudTh>
+                    <MudTh><MudTableSortLabel SortBy="new Func<PaEmployerList, object>(x => x.EmployerNumber)">Employer Number</MudTableSortLabel></MudTh>
+                    <MudTh><MudTableSortLabel SortBy="new Func<PaEmployerList, object>(x => x.EffectiveDate)">Effective Date</MudTableSortLabel></MudTh>
+                    <MudTh><MudTableSortLabel SortBy="new Func<PaEmployerList, object>(x => x.Status)">Status</MudTableSortLabel></MudTh>
+                    <MudTh><MudTableSortLabel SortBy="new Func<PaEmployerList, object>(x => x.Guid)">GUID</MudTableSortLabel></MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd DataLabel="Employer Name">@context.EmployerName</MudTd>
+                    <MudTd DataLabel="Employer Number">@context.EmployerNumber</MudTd>
+                    <MudTd DataLabel="Effective Date">@context.EffectiveDate.ToString("yyyy-MM-dd")</MudTd>
+                    <MudTd DataLabel="Status">@GetEnumDescription((Enums.SubmissionStatus)context.Status)</MudTd>
+                    <MudTd DataLabel="Guid">@context.Guid</MudTd>
+                </RowTemplate>
+                <PagerContent>
+                    <MudTablePager PageSizeOptions="new int[] { 10, 20, 30, 50, 100 }" />
+                </PagerContent>
+            </MudTable>
+        </MudContainer>
+    </MudItem>
+}
+@if (_contractRecord != null)
+{
+    <MudItem xs="12" md="12" Style="margin-bottom: 10px;">
+        <MudText Typo="Typo.h5" Style="color:lightseagreen; font-weight: bold;">UW Contract Information</MudText></MudItem>
+    <MudContainer>
+    <MudGrid style="padding-bottom: 16px; margin-top: 10px">
+        <MudItem xs="12" sm="6">
+            <MudTextField ShrinkLabel @bind-Value="_contractRecord.EmployerName" Label="Employer Name" Disabled="true" DisabledColor="Color.Primary"/>
+        </MudItem>
+        <MudItem xs="12" sm="6">
+            <MudTextField ShrinkLabel @bind-Value="_statusDefinition" Label="Status" Disabled="true" DisabledColor="Color.Primary"/>
+        </MudItem>
+        <MudItem xs="12" sm="6">
+            <MudTextField ShrinkLabel @bind-Value="_contractRecord.renewal_id" Label="Renewal ID" Disabled="true" DisabledColor="Color.Primary"/>
+        </MudItem>
+        <MudItem xs="12" sm="6">
+            <MudTextField ShrinkLabel @bind-Value="_contractRecord.EffectiveDate" Label="Effective Date" Disabled="true" DisabledColor="Color.Primary"/>
+        </MudItem>
+        <MudItem xs="12" sm="6">
+            <MudTextField ShrinkLabel @bind-Value="_contractRecord.id" Label="ID" Disabled="true" DisabledColor="Color.Primary"/>
+        </MudItem>
+        <MudItem xs="12" sm="6">
+            <MudTextField ShrinkLabel @bind-Value="_selectedTrustAbbr" Label="Trust Name" Disabled="true" DisabledColor="Color.Primary"/>
+        </MudItem>
+    </MudGrid>
+    <MudGrid style="padding-bottom: 16px;">
+        <MudItem xs="12" sm="6">
+            <MudTextField ShrinkLabel @bind-Value="_contractRecord.employer_number" Label="Employer Number" Disabled="true" DisabledColor="Color.Primary"/>
+        </MudItem>
+        <MudItem xs="12" sm="6">
+            <MudSelect Label="Area" @bind-Value="_selectedArea" Disabled="@( _areaOptions.Count > 0 )">
+                @foreach (var area in _areaOptions)
+                {
+                    <MudSelectItem T="int?" Value="@area.Area">@area.Area @area.Description</MudSelectItem>
+                }
+            </MudSelect>
+        </MudItem>
+        <MudItem xs="12" sm="12">
+            <MudSwitch T="bool" Label="No Renewal" @bind-Value="_selectedNoRenewal" Disabled="@string.IsNullOrWhiteSpace(_selectedTrustAbbr)"
+                       Color="@GetSwitchColor(_selectedNoRenewal)"/>
+        </MudItem>
+        <MudItem xs="12" sm="6">
+            <MudSwitch T="bool" Label="Show Composite" @bind-Value="_selectedShowComposite" Disabled="@string.IsNullOrWhiteSpace(_selectedTrustAbbr)" Color="@GetSwitchColor(_selectedShowComposite)"/>
+        </MudItem>
+        <MudItem xs="12" sm="6">
+            <MudSwitch T="bool" Label="Is Composite" @bind-Value="_selectedIsComposite" Disabled="@string.IsNullOrWhiteSpace(_selectedTrustAbbr)" Color="@GetSwitchColor(_selectedIsComposite)"/>
+        </MudItem>
+        <MudItem xs="12" sm="6">
+            <MudSwitch T="bool" Label="Allow Composite" @bind-Value="_selectedAllowComposite" Disabled="@string.IsNullOrWhiteSpace(_selectedTrustAbbr)" Color="@GetSwitchColor(_selectedAllowComposite)"/>
+        </MudItem>
+        <MudItem xs="12" sm="6">
+            <MudSwitch T="bool" Label="Allow Age-Banded" @bind-Value="_selectedAllowAgeBanded" Disabled="@string.IsNullOrWhiteSpace(_selectedTrustAbbr)" Color="@GetSwitchColor(_selectedAllowAgeBanded)"/>
+        </MudItem>
+    </MudGrid>
+
+    <MudDivider Class="my-4" Style="border-color: cadetblue; border-width: medium"/>
+    <MudText Typo="Typo.h6">Rate Information</MudText>
+    <MudGrid>
+        <MudItem xs="12" sm="6">
+            <MudTextField ShrinkLabel Label="Rate Type" @bind-Value="_selectedRateType" Disabled="@(!_rateTypesAb.Any())" Immediate="true"/>
+        </MudItem>
+        <MudItem xs="12" sm="6">
+            <MudTextField ShrinkLabel Label="KP Rate Type" @bind-Value="_selectedKpRateType" Disabled="@(!_rateTypesAb.Any())" Immediate="true"/>
+        </MudItem>
+        <MudItem xs="12" sm="6">
+            <MudTextField ShrinkLabel Label="Rate Type C" @bind-Value="_selectedRateTypeC" Disabled="@(!_rateTypesC.Any())" Immediate="true"/>
+        </MudItem>
+        <MudItem xs="12" sm="6">
+            <MudTextField ShrinkLabel Label="KP Rate Type C" @bind-Value="_selectedKpRateTypeC" Disabled="@(!_rateTypesC.Any())" Immediate="true"/>
+        </MudItem>
+        @if (_selectedMedicalPlans?.Any(abbr => abbr.StartsWith("K4")) == true)
+        {
+            <MudItem xs="12" sm="6">
+                <MudSelect T="Enums.HealthEquityType" @bind-Value="_selectedHealthEquityType"
+                           Label="Health Equity Type"
+                           HelperText="This field will only apply for Kaiser HSA plans">
+                    @foreach (var healthEquity in Enum.GetValues(typeof(Enums.HealthEquityType)).Cast<Enums.HealthEquityType>())
+                    {
+                        <MudSelectItem Value="healthEquity">@healthEquity.ToString()</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+        }
+    </MudGrid>
+
+    <MudDivider Class="my-4" Style="border-color: cadetblue; border-width: medium"/>
+    <MudText Typo="Typo.h6">Carrier Information</MudText>
+    <MudGrid>
+        <MudItem xs="12" sm="6">
+            <MudTextField ShrinkLabel Label="Carrier Code" @bind-Value="_contractRecord.carrier_code" Disabled="true" DisabledColor="Color.Primary"/>
+        </MudItem>
+    </MudGrid>
+
+    <MudDivider Class="my-4" Style="border-color: cadetblue; border-width: medium"/>
+    <MudText Typo="Typo.h6">Load Information</MudText>
+    <MudGrid>
+        <MudItem xs="12" sm="6">
+            <MudTextField ShrinkLabel T="string" Label="Load Code" @bind-Value="_selectedLoadCode" Disabled="@(!_loadCodes.Any())" Immediate="true"/>
+        </MudItem>
+        <MudItem xs="12" sm="6">
+            <MudTextField ShrinkLabel Label="Load Percentage" @bind-Value="_formattedLoadPercentage" Disabled="true" DisabledColor="Color.Primary"/>
+        </MudItem>
+        <MudItem xs="12" sm="6">
+            <MudTextField ShrinkLabel Label="Current Load Code" @bind-Value="_contractRecord.cur_load_code" Disabled="true" DisabledColor="Color.Primary"/>
+        </MudItem>
+        <MudItem xs="12" sm="6">
+            <MudTextField ShrinkLabel Label="Current Load Percentage" @bind-Value="_formattedCurrLoadPercentage" Disabled="true" DisabledColor="Color.Primary"/>
+        </MudItem>
+
+    </MudGrid>
+
+    <MudDivider Class="my-4" Style="border-color: cadetblue; border-width: medium"/>
+    <MudText Typo="Typo.h6">Medical Plan 1</MudText>
+    <MudGrid>
+        <MudItem xs="12" sm="6">
+            <MudTextField ShrinkLabel T="string" Label="Medical Plan 1 Abbreviation" @bind-Value="_selectedMedicalPlan1" Immediate="true" Disabled="@string.IsNullOrWhiteSpace(_selectedTrustAbbr)" />
+        </MudItem>
+        <MudItem xs="12" sm="6">
+            <MudTextField ShrinkLabel Label="Medical Plan 1" Disabled="true" @bind-Value="_contractRecord.med_plan_1"/>
+        </MudItem>
+        <MudItem xs="12" sm="6">
+            <MudTextField ShrinkLabel Label="Recommended Medical Plan 1 Abbreviation" @bind-Value="_contractRecord.rec_med_plan_1_abbr" Disabled="true" DisabledColor="Color.Primary"/>
+        </MudItem>
+        <MudItem xs="12" sm="6">
+            <MudTextField ShrinkLabel Label="Recommended Medical Plan 1" Disabled="true" @bind-Value="_contractRecord.rec_med_plan_1"/>
+        </MudItem>
+        <MudItem xs="12" sm="6">
+            <MudTextField ShrinkLabel Label="Current Medical Plan 1 Abbreviation" @bind-Value="_contractRecord.cur_med_plan_1_abbr" Disabled="true" DisabledColor="Color.Primary"/>
+        </MudItem>
+        <MudItem xs="12" sm="6">
+            <MudTextField ShrinkLabel Label="Current Medical Plan 1" @bind-Value="_contractRecord.cur_med_plan_1" Disabled="true" DisabledColor="Color.Primary"/>
+        </MudItem>
+    </MudGrid>
+    @if (_contractRecord.med_plan_2_abbr != null && !String.IsNullOrEmpty(_selectedTrustAbbr))
+    {
+        <MudDivider Class="my-4" Style="border-color: cadetblue; border-width: medium"/>
+        <MudText Typo="Typo.h6">Medical Plan 2</MudText>
+        <MudGrid>
+            <MudItem xs="12" sm="6">
+                <MudTextField ShrinkLabel T="string" Label="Medical Plan 2 Abbreviation" @bind-Value="_selectedMedicalPlan2" Disabled="@string.IsNullOrWhiteSpace(_selectedTrustAbbr)" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField ShrinkLabel Label="Medical Plan 2" Disabled="true" @bind-Value="_contractRecord.med_plan_2" Immediate="true"/>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField ShrinkLabel Label="Recommended Medical Plan 2 Abbreviation" @bind-Value="_contractRecord.rec_med_plan_2_abbr" Disabled="true" DisabledColor="Color.Primary"/>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField ShrinkLabel Label="Recommended Medical Plan 2" Disabled="true" @bind-Value="_contractRecord.rec_med_plan_2"/>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField ShrinkLabel Label="Current Medical Plan 2 Abbreviation" @bind-Value="_contractRecord.cur_med_plan_2_abbr" Disabled="true" DisabledColor="Color.Primary"/>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField ShrinkLabel Label="Current Medical Plan 2" @bind-Value="_contractRecord.cur_med_plan_2" Disabled="true" DisabledColor="Color.Primary"/>
+            </MudItem>
+        </MudGrid>
+    }
+    @if (_contractRecord.med_plan_3_abbr != null && !String.IsNullOrEmpty(_selectedTrustAbbr))
+    {
+        <MudDivider Class="my-4" Style="border-color: cadetblue; border-width: medium"/>
+        <MudText Typo="Typo.h6">Medical Plan 3</MudText>
+        <MudGrid>
+            <MudItem xs="12" sm="6">
+                <MudTextField ShrinkLabel T="string" Label="Medical Plan 3 Abbreviation" @bind-Value="_selectedMedicalPlan3" Immediate="true" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField ShrinkLabel Label="Medical Plan 3" @bind-Value="_contractRecord.med_plan_3" Disabled="true" DisabledColor="Color.Primary"/>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField ShrinkLabel Label="Recommended Medical Plan 3 Abbreviation" @bind-Value="_contractRecord.rec_med_plan_3_abbr" Disabled="true" DisabledColor="Color.Primary"/>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField ShrinkLabel Label="Recommended Medical Plan 3" @bind-Value="_contractRecord.rec_med_plan_3" Disabled="true" DisabledColor="Color.Primary"/>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField ShrinkLabel Label="Current Medical Plan 3 Abbreviation" @bind-Value="_contractRecord.cur_med_plan_3_abbr" Disabled="true" DisabledColor="Color.Primary"/>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField ShrinkLabel Label="Current Medical Plan 3" @bind-Value="_contractRecord.cur_med_plan_3" Disabled="true" DisabledColor="Color.Primary"/>
+            </MudItem>
+        </MudGrid>
+    }
+    @if (_contractRecord.med_plan_4_abbr != null && !String.IsNullOrEmpty(_selectedTrustAbbr))
+    {
+        <MudDivider Class="my-4" Style="border-color: cadetblue; border-width: medium"/>
+        <MudText Typo="Typo.h6">Medical Plan 4</MudText>
+        <MudGrid>
+            <MudItem xs="12" sm="6">
+                <MudTextField ShrinkLabel T="string" Label="Medical Plan 4 Abbreviation" @bind-Value="_selectedMedicalPlan4" Immediate="true"/>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField ShrinkLabel Label="Medical Plan 4" @bind-Value="_contractRecord.med_plan_4" Disabled="true" DisabledColor="Color.Primary"/>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField ShrinkLabel Label="Recommended Medical Plan 4 Abbreviation" @bind-Value="_contractRecord.rec_med_plan_4_abbr" Disabled="true" DisabledColor="Color.Primary"/>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField ShrinkLabel Label="Recommended Medical Plan 4" @bind-Value="_contractRecord.rec_med_plan_4" Disabled="true" DisabledColor="Color.Primary"/>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField ShrinkLabel Label="Current Medical Plan 4 Abbreviation" @bind-Value="_contractRecord.cur_med_plan_4_abbr" Disabled="true" DisabledColor="Color.Primary"/>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField ShrinkLabel Label="Current Medical Plan 4" @bind-Value="_contractRecord.cur_med_plan_4" Disabled="true" DisabledColor="Color.Primary"/>
+            </MudItem>
+        </MudGrid>
+    }
+
+    @if (!String.IsNullOrEmpty(_selectedTrustAbbr) && _contractRecord.med_plan_2_abbr == null || _contractRecord.med_plan_3_abbr == null || _contractRecord.med_plan_4_abbr == null)
+    {
+        <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="AddMedicalPlan" style="margin-top: 20px; margin-bottom: 20px;">Add Medical Plan</MudButton>
+    }
+
+    <MudDivider Class="my-4" Style="border-color: cadetblue; border-width: medium"/>
+    <MudText Typo="Typo.h6">Dental Plan</MudText>
+    <MudGrid>
+        <MudItem xs="12" sm="6">
+            <MudTextField ShrinkLabel T="string" Label="Dental Plan Abbreviation" @bind-Value="_selectedDentalPlan" Immediate="true" Disabled="@string.IsNullOrWhiteSpace(_selectedTrustAbbr)" />
+        </MudItem>
+
+        <MudItem xs="12" sm="6">
+            <MudTextField ShrinkLabel Label="Dental Plan" @bind-Value="_contractRecord.den_plan" Disabled="true" DisabledColor="Color.Primary"/>
+        </MudItem>
+        <MudItem xs="12" sm="6">
+            <MudTextField ShrinkLabel Label="Recommended Dental Plan Abbreviation" @bind-Value="_contractRecord.rec_den_plan_abbr" Disabled="true" DisabledColor="Color.Primary"/>
+        </MudItem>
+
+        <MudItem xs="12" sm="6">
+            <MudTextField ShrinkLabel Label="Recommended Dental Plan" @bind-Value="_contractRecord.rec_den_plan" Disabled="true" DisabledColor="Color.Primary"/>
+        </MudItem>
+        <MudItem xs="12" sm="6">
+            <MudTextField ShrinkLabel Label="Current Dental Plan Abbreviation" @bind-Value="_contractRecord.cur_den_plan_abbr" Disabled="true" DisabledColor="Color.Primary"/>
+        </MudItem>
+
+        <MudItem xs="12" sm="6">
+            <MudTextField ShrinkLabel Label="Current Dental Plan" @bind-Value="_contractRecord.cur_den_plan" Disabled="true" DisabledColor="Color.Primary"/>
+        </MudItem>
+
+    </MudGrid>
+
+    <MudDivider Class="my-4" Style="border-color: cadetblue; border-width: medium"/>
+    <MudText Typo="Typo.h6">Vision Plan</MudText>
+    <MudGrid>
+        <MudItem xs="12" sm="6">
+            <MudTextField ShrinkLabel T="string" Label="Vision Plan Abbreviation" @bind-Value="_selectedVisionPlan" Immediate="true" Disabled="@string.IsNullOrWhiteSpace(_selectedTrustAbbr)" />
+        </MudItem>
+        <MudItem xs="12" sm="6">
+            <MudTextField ShrinkLabel Label="Vision Plan" @bind-Value="_contractRecord.vis_plan" Disabled="true" DisabledColor="Color.Primary"/>
+        </MudItem>
+        <MudItem xs="12" sm="6">
+            <MudTextField ShrinkLabel Label="Recommended Vision Plan Abbreviation" @bind-Value="_contractRecord.rec_vis_plan_abbr" Disabled="true" DisabledColor="Color.Primary"/>
+        </MudItem>
+
+        <MudItem xs="12" sm="6">
+            <MudTextField ShrinkLabel Label="Recommended Vision Plan" @bind-Value="_contractRecord.rec_vis_plan" Disabled="true" DisabledColor="Color.Primary"/>
+        </MudItem>
+        <MudItem xs="12" sm="6">
+            <MudTextField ShrinkLabel Label="Current Vision Plan Abbreviation" @bind-Value="_contractRecord.cur_vis_plan_abbr" Disabled="true" DisabledColor="Color.Primary"/>
+        </MudItem>
+
+        <MudItem xs="12" sm="6">
+            <MudTextField ShrinkLabel Label="Current Vision Plan" @bind-Value="_contractRecord.cur_vis_plan" Disabled="true" DisabledColor="Color.Primary"/>
+        </MudItem>
+
+    </MudGrid>
+
+    <MudDivider Class="my-4" Style="border-color: cadetblue; border-width: medium"/>
+    <MudText Typo="Typo.h6">EAP Plan</MudText>
+    <MudGrid>
+        <MudItem xs="12" sm="6">
+            <MudTextField ShrinkLabel T="string" Label="EAP Plan Abbreviation" @bind-Value="_selectedEapPlan" Immediate="true" Disabled="@string.IsNullOrWhiteSpace(_selectedTrustAbbr)" />
+        </MudItem>
+        <MudItem xs="12" sm="6">
+            <MudTextField ShrinkLabel Label="EAP Plan" @bind-Value="_contractRecord.eap_plan" Disabled="true" DisabledColor="Color.Primary"/>
+        </MudItem>
+        <MudItem xs="12" sm="6">
+            <MudTextField ShrinkLabel Label="Recommended EAP Plan Abbreviation" @bind-Value="_contractRecord.rec_eap_plan_abbr" Disabled="true" DisabledColor="Color.Primary"/>
+        </MudItem>
+        <MudItem xs="12" sm="6">
+            <MudTextField ShrinkLabel Label="Recommended EAP Plan" @bind-Value="_contractRecord.rec_eap_plan" Disabled="true" DisabledColor="Color.Primary"/>
+        </MudItem>
+        <MudItem xs="12" sm="6">
+            <MudTextField ShrinkLabel Label="Current EAP Plan Abbreviation" @bind-Value="_contractRecord.cur_eap_plan_abbr" Disabled="true" DisabledColor="Color.Primary"/>
+        </MudItem>
+        <MudItem xs="12" sm="6">
+            <MudTextField ShrinkLabel Label="Current EAP Plan" @bind-Value="_contractRecord.cur_eap_plan" Disabled="true" DisabledColor="Color.Primary"/>
+        </MudItem>
+
+    </MudGrid>
+
+    <MudDivider Class="my-4" Style="border-color: cadetblue; border-width: medium"/>
+    <MudText Typo="Typo.h6">Basic Life</MudText>
+    <MudGrid>
+        <MudItem xs="12" sm="6">
+            <MudTextField ShrinkLabel T="string" Label="Basic Life" @bind-Value="_selectedBasicLifeOption" Disabled="@( !_basicLifeOptions.Any() )" />
+        </MudItem>
+        <MudItem xs="12" sm="6">
+            <MudTextField ShrinkLabel Label="Recommended Basic Life" @bind-Value="_contractRecord.rec_basic_life" Disabled="true" DisabledColor="Color.Primary"/>
+        </MudItem>
+        <MudItem xs="12" sm="6">
+            <MudTextField ShrinkLabel Label="Current Basic Life" @bind-Value="_contractRecord.cur_basic_life" Disabled="true" DisabledColor="Color.Primary"/>
+        </MudItem>
+        <MudItem xs="12" sm="6">
+            <MudSwitch T="bool" Label="Additional Life" @bind-Value="_selectedAddtl_life" Color="@GetSwitchColor(_selectedAddtl_life)"/>
+        </MudItem>
+    </MudGrid>
+    <MudDivider Class="my-4" Style="border-color: cadetblue; border-width: medium"/>
+
+    <MudText Typo="Typo.h6">Rate Report Variation</MudText>
+    <MudRadioGroup T="Enums.ReportVariation" Label="Choose Report Variation" Inline="true" @bind-Value="_selectedReportVariation">
+        <MudRadio T="Enums.ReportVariation" Value="Enums.ReportVariation.Fee_Distribution">Fee Distribution</MudRadio>
+        <MudRadio T="Enums.ReportVariation" Value="Enums.ReportVariation.Billed_Rates">Billed Rates</MudRadio>
+        <MudRadio T="Enums.ReportVariation" Value="Enums.ReportVariation.Cobra_Rates">Cobra Rates</MudRadio>
+        <MudRadio T="Enums.ReportVariation" Value="Enums.ReportVariation.Billed_and_Cobra_Rates">Billed and Cobra Rates</MudRadio>
+    </MudRadioGroup>
+
+    <MudDivider Class="my-4" Style="border-color: cadetblue; border-width: medium"/>
+
+    <MudText Typo="Typo.h6">Rate Report Type</MudText>
+    <MudRadioGroup T="Enums.ReportType" Label="Choose Report Type" Inline="true" @bind-Value="_selectedReportType">
+        <MudRadio T="Enums.ReportType" Value="Enums.ReportType.PDF">PDF</MudRadio>
+        <MudRadio T="Enums.ReportType" Value="Enums.ReportType.XLS">XLS</MudRadio>
+    </MudRadioGroup>
+    </MudContainer>
+}
+<MudItem xs="12" md="12">
+    <MudContainer>
+        <MudGrid >
+            @if (_employerSelected)
+            {
+                <MudItem xs="12" sm="12" Style="display: flex; justify-content: center; align-items: center; margin-bottom: 50px;">
+                    @if (_contractRecord == null)
+                    {
+
+                        <MudButton  Variant="Variant.Filled" Color="Color.Primary" OnClick="LoadContractRecord">Load UW Contract</MudButton>
+                    }
+
+                    @if (isContractRecordValid)
+                    {
+                        <MudButton Variant="Variant.Filled" Color="Color.Secondary" OnClick="SaveContractRecord" Style="margin-left: 10px;" Disabled="@string.IsNullOrWhiteSpace(_selectedTrustAbbr)">Save</MudButton>
+                        <MudButton Variant="Variant.Filled" Color="Color.Success" OnClick="RunRateReport" Style="margin-left: 10px;" Disabled="@string.IsNullOrWhiteSpace(_selectedTrustAbbr)" >Download Rate Report</MudButton>
+                        <MudButton Variant="Variant.Filled" Color="Color.Tertiary" OnClick="LoadAnotherGroupNumber" Style="margin-left: 10px;">Load Another UW Contract</MudButton>
+                    }
+                </MudItem>
+            }
+
+        </MudGrid></MudContainer>
+</MudItem>
+</MudGrid>
+</MudPaper>
+</MudContainer>
+
+
+@code {
+    private bool _employerSelected = false;
+    private bool guidFromURL = false;
+    private bool isLoading = false;
+    private bool _isBiit = false;
+    private bool _isBiaw = false;
+    private UWContractRecord _contractRecord;
+    private string _guid;
+    private int? _employerNumber = null;
+    private string? _employerName = null;
+    private int? _employerStatus = null;
+    private string? _statusDefinition = "All";
+    private int? _status = null;
+    private DateTime? _effectiveDate = null;
+    private Enums.ReportVariation _selectedReportVariation { get; set; } = Enums.ReportVariation.Billed_and_Cobra_Rates;
+    private Enums.ReportType _selectedReportType { get; set; } = Enums.ReportType.PDF;
+    private int _selectedStatus = 101;
+    private string searchString;
+    private string? _selectedTrustAbbr;
+    private string? _selectedLoadCode="";
+    private decimal? _selectedLoadPercentage;
+    private string? _selectedMedicalPlan1;
+    private string? _selectedMedicalPlan2;
+    private string? _selectedMedicalPlan3;
+    private string? _selectedMedicalPlan4;
+    private string? _selectedDentalPlan="";
+    private string? _selectedVisionPlan="";
+    private string? _selectedEapPlan="";
+    public bool _selectedIsComposite = false;
+    public bool _selectedNoRenewal=false;
+    public bool _selectedShowComposite=false;
+    public bool _selectedAllowAgeBanded=false;
+    public bool _selectedAllowComposite=false;
+    public bool _selectedAddtl_life=false;
+    private string? _selectedRateType=null;
+    private string? _selectedKpRateType=null;
+    private string? _selectedRateTypeC=null;
+    private string? _selectedKpRateTypeC=null;
+    private string? _selectedBasicLifeOption="";
+    public int? _selectedArea;
+    public int changeValueCtr = 0;
+    public string? _formattedLoadPercentage;
+    public string? _formattedCurrLoadPercentage;
+    private string _basicLifeAmount;
+    private bool isContractRecordValid => _contractRecord != null;
+    public bool _isComposite = true;
+    private string _searchLoadText;
+    private List<Plan> _medicalPlans;
+    private List<Plan> _dentalPlans;
+    private List<Plan> _visionPlans;    
+    private List<BasicLifeOptions> _basicLifeOptions = new();
+    private List<AreaOptions> _areaOptions = new();
+    private List<Trust> _trusts = new();
+    private List<LoadCodes> _loadCodes = new();
+    private List<RateCategory> _rateTypesAb = new();
+    private List<RateCategory> _rateTypesC = new();
+    private IEnumerable<PaEmployerList> _paEmployerList = new List<PaEmployerList>();
+    private List<string> _rateErrorMessages = new List<string>();
+    private List<string> clickedEvents = new();
+    private List<Plan> _eapPlans = new List<Plan> {
+        new Plan { type = "EAP", abbr = "EAP", name = "EAP", deductible = "0", renewal_id = 0 }
+    };
+    List<string> _selectedMedicalPlans;
+    private ClaimsPrincipal _user;
+    private string _email;
+    private bool isStandAlone = false;
+    GenerateRateDto _generateRateDto;
+    private Enums.HealthEquityType _selectedHealthEquityType = Enums.HealthEquityType.NULL;
+    private int selectedRowNumber = -1;
+    private MudTable<PaEmployerList> mudTable;
+
+    private IEnumerable<PaEmployerList> FilteredPaEmployerList => _paEmployerList.Where(item =>
+        string.IsNullOrWhiteSpace(searchString) ||
+        item.EmployerName.Contains(searchString, StringComparison.OrdinalIgnoreCase) ||
+        item.EmployerNumber.ToString().Contains(searchString, StringComparison.OrdinalIgnoreCase) ||
+        item.Guid.Contains(searchString, StringComparison.OrdinalIgnoreCase));
+    private string SelectedRowClassFunc(PaEmployerList element, int rowNumber)
+    {
+        if (selectedRowNumber == rowNumber)
+        {
+            selectedRowNumber = -1;
+            clickedEvents.Add("Selected Row: All");
+            return string.Empty;
+        }
+
+        if (mudTable.SelectedItem != null && mudTable.SelectedItem.Equals(element))
+        {
+            selectedRowNumber = rowNumber;
+            clickedEvents.Add($"Selected Row: {rowNumber}");
+
+            return "selected";
+        }
+        return string.Empty;
+    }
+    private void RowClickEvent(TableRowClickEventArgs<PaEmployerList> tableRowClickEventArgs)
+    {
+        var clickedElement = tableRowClickEventArgs.Item;
+        _guid = clickedElement.Guid;
+        _employerName = clickedElement.EmployerName;
+        _employerNumber = clickedElement.EmployerNumber;
+        _effectiveDate = clickedElement.EffectiveDate;
+        _employerSelected = true;
+    }
+    private Color GetSwitchColor(bool state)
+    {
+        return state ? Color.Success : Color.Error;
+    }
+    private PaRateCategory _paRateCategory;
+    
+    private string GetEnumDescription(Enum value)
+    {
+        var field = value.GetType().GetField(value.ToString());
+        var attribute = field?.GetCustomAttributes(typeof(DescriptionAttribute), false)
+            .FirstOrDefault() as DescriptionAttribute;
+        _statusDefinition = attribute?.Description ?? value.ToString();
+        return attribute?.Description ?? value.ToString();
+    }
+    
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            isLoading = false;
+            var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+            _user = authState.User;
+            _email = _user.Identity.Name;
+
+            // Get the current URI and parse the query parameters
+            var uri = Navigation.ToAbsoluteUri(Navigation.Uri);
+            if (QueryHelpers.ParseQuery(uri.Query).TryGetValue("guid", out var guidValue))
+            {
+                _guid = guidValue;
+            }
+
+            if (!string.IsNullOrEmpty(_guid))
+            {
+                guidFromURL = true;
+                Filter();
+            }
+
+            _trusts = await UWContractManagerService.GetTrusts();
+        }
+        catch (Exception e)
+        {
+            LogError("UW Contract Initialize Error: ", e);
+            ShowDialog("Error", "UW Contract had an error starting. Please contact IT.");
+            await Reset();
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+    
+    #region Load UW Contract Methods
+
+    private async Task LoadContractRecord()
+    {
+        try
+        {
+            isLoading = true;
+            await LoadContractDetails();
+            isStandAlone = String.IsNullOrEmpty(_contractRecord.med_plan_1_abbr);
+        }
+        catch (Exception e)
+        {
+            LogError("LoadContractRecord Error: ", e);
+            ShowDialog("Error", "UW Contract Information had an error fetching information. Please contact IT.");
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+    
+    private async Task LoadContractDetails()
+    {
+        try
+        {
+            _contractRecord = await UWContractManagerService.GetUWContractRecord(_guid);
+            _selectedTrustAbbr = _contractRecord.trust ?? "";
+        if (string.IsNullOrEmpty(_contractRecord.trust))
+            {
+                // Make sure TrustID is not zero and exists in the _trusts list
+                if (_contractRecord.TrustId != 0)
+                {
+                    var selectedTrust = _trusts.FirstOrDefault(t => t.Id == _contractRecord.TrustId);
+                    
+                    if (selectedTrust != null && _contractRecord.TrustId != 0)
+                    {
+                        _selectedTrustAbbr = selectedTrust.Abbr;
+                    }
+                }
+                else {
+                    AddRateErrorMessage("Please update the Trust.");
+                    ShowCombinedRateErrorMessages();
+                    return;
+                }
+
+            }
+        
+        _isComposite = _contractRecord.is_composite;
+        if (!string.IsNullOrWhiteSpace(_selectedTrustAbbr) && _contractRecord.EffectiveDate.HasValue)
+        {
+            var rawLoadCodes = await UWContractManagerService.GetLoadCodes(_selectedTrustAbbr, _contractRecord.EffectiveDate);
+            _loadCodes = rawLoadCodes?.Where(code => code != null).ToList() ?? new();
+        }
+        if (_contractRecord.renewal_id != null && _contractRecord.renewal_id != 0)
+        {
+            _visionPlans = await UWContractManagerService.GetPlans(_contractRecord.renewal_id, "VIS");
+            _dentalPlans = await UWContractManagerService.GetPlans(_contractRecord.renewal_id, "DEN");
+            _medicalPlans = await UWContractManagerService.GetPlans(_contractRecord.renewal_id, "MED");
+            _selectedMedicalPlan1 = _contractRecord.med_plan_1_abbr;
+            _selectedMedicalPlan2 = _contractRecord.med_plan_2_abbr;
+            _selectedMedicalPlan3 = _contractRecord.med_plan_3_abbr;
+            _selectedMedicalPlan4 = _contractRecord.med_plan_4_abbr;
+            _selectedMedicalPlans = new List<string>
+                {
+                    _selectedMedicalPlan1,
+                    _selectedMedicalPlan2,
+                    _selectedMedicalPlan3,
+                    _selectedMedicalPlan4
+                }
+                .Where(plan => !string.IsNullOrWhiteSpace(plan))
+                .ToList();
+        }
+        
+        await LoadRateCategories();
+        
+        _formattedLoadPercentage = _contractRecord.load_percentage?.ToString("F2") ?? "0.00";
+        _formattedCurrLoadPercentage = _contractRecord.cur_load_percentage?.ToString("F2") ?? "0.00";
+        
+        var statusEnum = (Enums.SubmissionStatus)_contractRecord.Status;
+        _statusDefinition = GetEnumDescription(statusEnum);
+
+        SetSelectedContractDetails();
+        }
+        catch (Exception e)
+        {
+            LogError("LoadContractDetails Error: ", e);
+        }
+        
+    }
+    
+    private async Task LoadRateCategories()
+    {
+        try
+        {
+            if (!String.IsNullOrEmpty(_selectedTrustAbbr) && _contractRecord.EffectiveDate.HasValue)
+            {
+                _isBiaw = _selectedTrustAbbr.Equals("biaw", StringComparison.OrdinalIgnoreCase);
+                _isBiit = _selectedTrustAbbr.Equals("biit", StringComparison.OrdinalIgnoreCase);
+                var rawRatesAb = await UWContractManagerService.GetRateCategories(false, _isBiit, _isBiaw, _contractRecord.EffectiveDate);
+                var rawRatesC  = await UWContractManagerService.GetRateCategories(true, _isBiit, _isBiaw, _contractRecord.EffectiveDate);
+
+                _rateTypesAb = rawRatesAb?.Where(r => r != null).ToList() ?? new List<RateCategory>();
+                _rateTypesC  = rawRatesC?.Where(r => r != null).ToList() ?? new List<RateCategory>();
+
+            }
+            _areaOptions      = (await UWContractManagerService.GetAreaOptions(_guid))?.Where(a => a != null).ToList() ?? new();
+            _basicLifeOptions = (await UWContractManagerService.GetBasicLifeOptions(_guid))?.Where(o => o != null).ToList() ?? new();
+
+        }
+        catch (Exception e)
+        {
+            LogError("LoadRateCategories Error: ", e);
+        }
+       
+    }
+
+    private void SetSelectedContractDetails()
+    {
+        _selectedArea = _contractRecord.area;
+        _selectedLoadCode = _contractRecord.load_code;
+        _selectedLoadPercentage = _contractRecord.load_percentage;
+        _selectedRateType = _contractRecord.rate_type;
+        _selectedAllowAgeBanded = _contractRecord.allowAgeBanded;
+        _selectedAllowComposite = _contractRecord.allowComposite;
+        _selectedRateTypeC = _contractRecord.rate_type_c;
+        _selectedKpRateType = _contractRecord.kp_rate_type;
+        _selectedKpRateTypeC =_contractRecord.kp_rate_type_c ;
+        _selectedDentalPlan = _contractRecord.den_plan_abbr;
+        // _selectedMedicalPlan1 = _contractRecord.med_plan_1_abbr;
+        // _selectedMedicalPlan2 = _contractRecord.med_plan_2_abbr;
+        // _selectedMedicalPlan3 = _contractRecord.med_plan_3_abbr;
+        // _selectedMedicalPlan4 = _contractRecord.med_plan_4_abbr;
+        _selectedVisionPlan = _contractRecord.vis_plan_abbr;
+        _selectedEapPlan = _contractRecord.eap_plan_abbr;
+        _selectedBasicLifeOption = _contractRecord.basic_life;
+        _selectedIsComposite = _contractRecord.is_composite;
+        _selectedAddtl_life = _contractRecord.addtl_life;
+        _selectedNoRenewal = _contractRecord.no_renewal;
+        _selectedShowComposite = _contractRecord.show_composite;
+    }
+
+    #endregion
+
+    #region UW Contract Update Methods
+
+    private async Task SaveContractRecord()
+    {
+        try
+        {
+            isLoading = true;
+            changeValueCtr = 0;
+            _rateErrorMessages.Clear();
+            ValidateRatesAndPlans();
+            if (_rateErrorMessages.Any())
+            {
+                ShowCombinedRateErrorMessages();
+                return;
+            }
+            
+            await LogChanges();
+            if (changeValueCtr <= 0)
+            {
+                AddRateErrorMessage("No modifications detected.");
+                ShowCombinedRateErrorMessages();
+                return;
+            }
+
+            bool isSaved;
+            try
+            {
+                //If need to show rates
+                if ((_rateTypesAb.Count > 0 && isStandAlone != true && !String.IsNullOrEmpty(_selectedRateType) && _selectedRateType != _contractRecord.rate_type?.ToString()) ||
+                    (_rateTypesC.Count > 0 && isStandAlone != true && !String.IsNullOrEmpty(_selectedRateTypeC) && _selectedRateTypeC != _contractRecord.rate_type_c) ||
+                    (_rateTypesAb.Count > 0 && isStandAlone != true && !String.IsNullOrEmpty(_selectedKpRateType) && _selectedKpRateType != _contractRecord.kp_rate_type?.ToString()) ||
+                    (_rateTypesC.Count > 0 && isStandAlone != true && !String.IsNullOrEmpty(_selectedKpRateTypeC) && _selectedKpRateTypeC != _contractRecord.kp_rate_type_c) ||
+                    (_loadCodes.Count>0 && !String.IsNullOrEmpty(_selectedLoadCode)))
+                {
+                    bool userConfirmed = await CheckUpdateFromPaRateCategories();
+                    if (_rateErrorMessages.Any())
+                    {
+                        ShowCombinedRateErrorMessages();
+                        return;
+                    }
+                    if (userConfirmed)
+                    {
+                        // Proceed with saving
+                        isSaved = await SaveContractDetails();
+                        if (!isSaved)
+                        {
+                            throw new InvalidOperationException("Save operation failed. The contract record was not saved.");
+                        }
+                        ShowDialog("Success", "The contract record was successfully saved.");
+                        changeValueCtr = 0;
+                        LoadContractRecord();
+                        return;
+                    }
+                    
+                   
+                    
+                    ShowDialog("Cancelled", "The update was aborted.");
+                    return;
+                    
+                }
+                isSaved = await SaveContractDetails();
+                if (!isSaved)
+                {
+                    throw new InvalidOperationException("Save operation failed. The contract record was not saved.");
+                }
+                
+                ShowDialog("Success", "The contract record was successfully saved.");
+                changeValueCtr = 0;
+                await LoadContractRecord();
+            }
+            catch (Exception ex)
+            {
+                LogError("Error in SaveContractDetails", ex);
+                 
+                //If need to show rates
+                if ((_rateTypesAb.Count > 0 && isStandAlone != true && !String.IsNullOrEmpty(_selectedRateType) && _selectedRateType != _contractRecord.rate_type?.ToString()) ||
+                    (_rateTypesC.Count > 0 && isStandAlone != true && !String.IsNullOrEmpty(_selectedRateTypeC) && _selectedRateTypeC != _contractRecord.rate_type_c) ||
+                    (_rateTypesAb.Count > 0 && isStandAlone != true && !String.IsNullOrEmpty(_selectedKpRateType) && _selectedKpRateType != _contractRecord.kp_rate_type?.ToString()) ||
+                    (_rateTypesC.Count > 0 && isStandAlone != true && !String.IsNullOrEmpty(_selectedKpRateTypeC) && _selectedKpRateTypeC != _contractRecord.kp_rate_type_c) || 
+                    (_loadCodes.Count>0 && !String.IsNullOrEmpty(_selectedLoadCode)))
+                {
+                    bool userConfirmed = await CheckUpdateFromPaRateCategories();
+                    if (userConfirmed)
+                    {
+                        // Proceed with error message
+                        ShowDialog("Error", "An error occurred while saving contract details.");
+                        return;
+                    }
+                }
+                if (_rateErrorMessages.Any())
+                {
+                    ShowCombinedRateErrorMessages();
+                    return;
+                }
+
+                ShowDialog("Error", "An error occurred while saving contract details.");
+            }
+
+           
+        }
+        catch (Exception e)
+        {
+            LogError("SaveContractRecord Error: ", e);
+            ShowDialog("Error", "UW Contract Information had an error saving information. Please contact IT.");
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+    private async Task<bool> SaveContractDetails()
+    {
+        try
+        {         
+            var parameters = new UpdateUWContractRecord {
+                guid = _guid,
+                load_code = _selectedLoadCode,
+                load_percentage = _selectedLoadPercentage,
+                area = _selectedArea,
+                med_plan_1_abbr = _selectedMedicalPlan1,
+                med_plan_2_abbr = _selectedMedicalPlan2,
+                med_plan_3_abbr = _selectedMedicalPlan3,
+                med_plan_4_abbr = _selectedMedicalPlan4,
+                den_plan_abbr = _selectedDentalPlan,
+                vis_plan_abbr = _selectedVisionPlan,
+                eap_plan_abbr = _selectedEapPlan,
+                basic_life = _selectedBasicLifeOption,
+                addtl_life = _selectedAddtl_life,
+                rate_type = ParseRateType(_selectedRateType, isStandAlone),
+                kp_rate_type = ParseRateType(_selectedKpRateType, isStandAlone),
+                rate_type_c = NormalizeString(_selectedRateTypeC, isStandAlone),
+                kp_rate_type_c = NormalizeString(_selectedKpRateTypeC, isStandAlone),
+                is_composite = _selectedIsComposite,
+                show_composite = _selectedShowComposite,
+                allowAgeBanded = _selectedAllowAgeBanded,
+                allowComposite = _selectedAllowComposite,
+                pap_plan_abbr = _contractRecord.pap_plan_abbr,
+                no_renewal = _selectedNoRenewal
+            };
+            var updateUWContract = await UWContractManagerService.SaveUWContractRecord(parameters);
+            return updateUWContract == 0;
+        }
+        catch (Exception e)
+        {
+            LogError("SaveContractDetails Error: ", e);
+            ShowDialog("Error", "Please check the entered details/Please contact IT.");
+            
+        }
+
+        return false;
+    }
+    
+    private void AddMedicalPlan()
+    {
+        if (_contractRecord.med_plan_2_abbr == null)
+        {
+            _contractRecord.med_plan_2_abbr = string.Empty;
+        }
+        else if (_contractRecord.med_plan_3_abbr == null)
+        {
+            _contractRecord.med_plan_3_abbr = string.Empty;
+        }
+        else if (_contractRecord.med_plan_4_abbr == null)
+        {
+            _contractRecord.med_plan_4_abbr = string.Empty;
+        }
+    }
+
+    #endregion
+
+    #region Validations
+
+    private async void ValidateRatesAndPlans()
+    {    
+        //The first part: If AllowAgeBanded and AllowComposite is false there should be no medical plans.
+        if (_selectedAllowAgeBanded == false && _selectedAllowComposite == false)
+        {
+            var selectedMedicalPlans = new[] { _selectedMedicalPlan1, _selectedMedicalPlan2, _selectedMedicalPlan3, _selectedMedicalPlan4 };
+            if (selectedMedicalPlans.Any(plan => !string.IsNullOrEmpty(plan)))
+            {
+                AddRateErrorMessage("If Allow Age-Banded and Allow Composite is false there should be no medical plans.");
+            }
+
+            var selectedRateTypes = new[] { _selectedRateType, _selectedRateTypeC, _selectedKpRateType, _selectedKpRateTypeC };
+            if (selectedRateTypes.All(rate => !string.IsNullOrEmpty(rate)))
+            {
+                AddRateErrorMessage("If Allow Age-Banded and Allow Composite is false there should be no rates.");
+            }
+        }
+        
+        //If AB Blue and AB Kaiser is NULL, AllowAgeBanded is false.
+        if (String.IsNullOrEmpty(_selectedRateType) && String.IsNullOrEmpty(_selectedKpRateType))
+        {
+            if (_selectedAllowAgeBanded)
+            {
+                AddRateErrorMessage("If AB Blue and AB Kaiser is NULL, Allow Age-Banded should be false");
+            }
+        }
+        
+        if (_selectedDentalPlan != null) CheckPlans(_selectedDentalPlan, "DEN", "Dental Plan");
+        if (_selectedVisionPlan != null) CheckPlans(_selectedVisionPlan, "VIS", "Vision Plan");
+        if (_selectedEapPlan != null) CheckPlans(_selectedEapPlan, "EAP", "EAP Plan");
+        if (_basicLifeOptions.Count>0 && !String.IsNullOrEmpty(_selectedBasicLifeOption)) CheckBasicLife();
+        if (!String.IsNullOrEmpty(_selectedMedicalPlan1)) CheckPlans(_selectedMedicalPlan1, "MED", "Medical Plan 1");
+        if (!String.IsNullOrEmpty(_selectedMedicalPlan2)) CheckPlans(_selectedMedicalPlan2, "MED", "Medical Plan 2");
+        if (!String.IsNullOrEmpty(_selectedMedicalPlan3)) CheckPlans(_selectedMedicalPlan3, "MED", "Medical Plan 3");
+        if (!String.IsNullOrEmpty(_selectedMedicalPlan4)) CheckPlans(_selectedMedicalPlan4, "MED", "Medical Plan 4");
+
+        if(_loadCodes.Count>0 && !String.IsNullOrEmpty(_selectedLoadCode))CheckLoadCode();
+    }
+    
+
+    private static int? ParseRateType(string input, bool isStandAlone)
+    {
+        return isStandAlone || !int.TryParse(input, out var val) ? null : val;
+    }
+
+    private static string? NormalizeString(string input, bool isStandAlone)
+    {
+        return isStandAlone || string.IsNullOrWhiteSpace(input) ? null : input;
+    }
+    
+    private void CheckLoadCode()
+    {
+        try
+        {
+            if (_loadCodes.All(lc => lc.LoadCode != _selectedLoadCode))
+            {
+                AddRateErrorMessage("Load code is not valid");
+            }
+        }
+        catch (Exception e)
+        {
+            LogError("CheckLoadCode Error: ", e);
+            AddRateErrorMessage("Trust name and effective date is needed");
+        }
+    }
+   
+    private async Task<bool> CheckUpdateFromPaRateCategories()
+    {
+        int employerNumber = _employerNumber ?? 0; // Use 0 or any default fallback
+        DateTime effectiveDate = _contractRecord.EffectiveDate ?? DateTime.Today; 
+        _paRateCategory = await UWContractManagerService.GetPaRateCategories(employerNumber,effectiveDate );
+
+        if (_paRateCategory == null)
+        {
+            AddRateErrorMessage("No rate category found. Please verify the employer number and effective date or contact IT.");
+            return false;
+        }
+
+        var parameters = new DialogParameters
+        {
+            ["_paRateCategory"] = _paRateCategory,
+            ["_selectedRateType"] = _selectedRateType,
+            ["_selectedKpRateType"] = _selectedKpRateType,
+            ["_selectedRateTypeC"] = _selectedRateTypeC,
+            ["_selectedKpRateTypeC"] = _selectedKpRateTypeC,
+            ["_selectedLoadCode"] = _selectedLoadCode
+        };
+
+        var options = new DialogOptions
+        {
+            CloseButton = false,       // Hides the 'X' close button
+            MaxWidth = MaxWidth.Medium // Optional: controls dialog size
+        };
+
+        var dialog = DialogService.Show<PaRateCategoryDialog>("PA Rate Categories", parameters, options);
+        var result = await dialog.Result;
+
+        if (result.Canceled)
+            return false;
+
+        if (result.Data is bool okClicked && okClicked)
+            return true;
+
+        return false;
+    }
+
+    private void CheckPlans(string plan, string planType, string planInputType)
+    {
+        if (planType == "MED" && !_medicalPlans.Any(p => p.abbr == plan))
+        {
+            AddRateErrorMessage($"{planInputType} is not valid");
+        }
+        if (planType == "VIS" && !_visionPlans.Any(p => p.abbr == plan))
+        {
+            AddRateErrorMessage($"{planInputType} is not valid");
+        }
+        if (planType == "DEN" && !_dentalPlans.Any(p => p.abbr == plan))
+        {
+            AddRateErrorMessage($"{planInputType} is not valid");
+        }
+        if (planType == "EAP" && !_eapPlans.Any(p => p.abbr == plan))
+        {
+            AddRateErrorMessage($"{planInputType} is not valid");
+        }
+    }
+
+    private void CheckBasicLife()
+    {
+        try
+        {
+            if (!_basicLifeOptions.Any(b => b.BasicLife == _selectedBasicLifeOption))
+            {
+                AddRateErrorMessage("Basic Life is not valid");
+            }
+        }
+        catch (Exception e)
+        {
+            LogError("CheckBasicLife Error:", e);
+            AddRateErrorMessage("Trust name and effective date is needed");
+        }
+    }
+
+    #endregion
+
+    #region Log Methods
+    
+    private async Task ChangeLog(string dataModel, string oldVal, string newVal)
+    {
+        changeValueCtr++;
+
+        var changeLogVal = new ChangeLog
+        {
+            ID = string.Empty,
+            ChangeDate = DateTime.Now,
+            ChangeForm = "UWP",
+            ChangeField = dataModel,
+            BeforeValue = oldVal,
+            AfterValue = newVal,
+            RelatedGuid = _guid,
+            ChangeUser = _email,
+            EmployerNumber = _contractRecord.employer_number.ToString()
+        };
+        await UWContractManagerService.AddChangeLog(changeLogVal);
+        
+    }
+
+    private async Task LogChanges()
+    {
+        await CompareAndLogAsync("Load Code", _contractRecord.load_code, _selectedLoadCode);
+        await CompareAndLogAsync("Load Percentage", _contractRecord.load_percentage, _selectedLoadPercentage);
+        await CompareAndLogAsync("Area", _contractRecord.area, _selectedArea);
+        await CompareAndLogAsync("Med Plan 1 Abbr", _contractRecord.med_plan_1_abbr, _selectedMedicalPlan1);
+        await CompareAndLogAsync("Med Plan 2 Abbr", _contractRecord.med_plan_2_abbr, _selectedMedicalPlan2);
+        await CompareAndLogAsync("Med Plan 3 Abbr", _contractRecord.med_plan_3_abbr, _selectedMedicalPlan3);
+        await CompareAndLogAsync("Med Plan 4 Abbr", _contractRecord.med_plan_4_abbr, _selectedMedicalPlan4);
+        await CompareAndLogAsync("Den Plan Abbr", _contractRecord.den_plan_abbr, _selectedDentalPlan);
+        await CompareAndLogAsync("Vis Plan Abbr", _contractRecord.vis_plan_abbr, _selectedVisionPlan);
+        await CompareAndLogAsync("EAP Plan Abbr", _contractRecord.eap_plan_abbr, _selectedEapPlan);
+        await CompareAndLogAsync("Basic Life", _contractRecord.basic_life, _selectedBasicLifeOption);
+        await CompareAndLogAsync("Addtl Life", _contractRecord.addtl_life, _selectedAddtl_life);
+        await CompareAndLogAsync("Rate Type", _contractRecord.rate_type, _selectedRateType);
+        await CompareAndLogAsync("KP Rate Type", _contractRecord.kp_rate_type, _selectedKpRateType);
+        await CompareAndLogAsync("Rate Type C", _contractRecord.rate_type_c, _selectedRateTypeC);
+        await CompareAndLogAsync("KP Rate Type C", _contractRecord.kp_rate_type_c, _selectedKpRateTypeC);
+        await CompareAndLogAsync("Is Composite", _contractRecord.is_composite, _selectedIsComposite);
+        await CompareAndLogAsync("Show Composite", _contractRecord.show_composite, _selectedShowComposite);
+        await CompareAndLogAsync("Allow Age-Banded", _contractRecord.allowAgeBanded, _selectedAllowAgeBanded);
+        await CompareAndLogAsync("Allow Composite", _contractRecord.allowComposite, _selectedAllowComposite);
+        await CompareAndLogAsync("Additional Life", _contractRecord.addtl_life, _selectedAddtl_life);
+
+    }
+    
+    private async Task CompareAndLogAsync<T>(string fieldName, T originalValue, T newValue)
+    {
+        try
+        {
+            var originalStr = originalValue?.ToString() ?? string.Empty;
+            var newStr = newValue?.ToString() ?? string.Empty;
+
+            if (!string.Equals(originalStr, newStr, StringComparison.Ordinal))
+            {
+                await ChangeLog(fieldName, originalStr, newStr);
+            }
+        }
+        catch (Exception ex)
+        {
+            LogError($"Error comparing and logging field '{fieldName}'", ex);
+            ShowDialog("Error", $"An error occurred while logging changes for '{fieldName}'.");
+        }
+    }
+
+    private void LogError(string context, Exception e)
+    {
+        Console.WriteLine($"{context} | Error: {e.Message}");
+    }
+
+    #endregion
+
+    #region Rate Report Methods
+    
+    private void CheckRunRateReport()
+    {
+        try
+        {
+            if (isStandAlone)
+            {
+                if ( _selectedReportVariation == Enums.ReportVariation.Fee_Distribution)
+                {
+                    AddRateErrorMessage("Fee distribution is not available for stand-alone.");
+                }
+            }
+            if (_selectedReportType == Enums.ReportType.XLS && _selectedReportVariation != Enums.ReportVariation.Billed_Rates)
+            {
+                AddRateErrorMessage("Excel format is valid for Billed Rates only"); 
+            }
+        }
+        catch (Exception e)
+        {
+            LogError("CheckRunRateReport Error: ", e);
+            AddRateErrorMessage("There is an error in rate report generation. Please contact IT.");
+        }
+    }
+
+    private async Task RunRateReport()
+    {
+        try
+        {
+            isLoading = true;
+            
+            CheckRunRateReport();
+            if (_rateErrorMessages.Any())
+            {
+                ShowCombinedRateErrorMessages();
+                _rateErrorMessages.Clear();
+                return;
+            }
+            
+            var _generateRateDto = new GenerateRateDtoRequest {
+                GroupNumber = _employerNumber,
+                BasicLifeAmount =100,
+                DentalPlanAbbreviation = _selectedDentalPlan == null  ? "": _selectedDentalPlan,
+                VisionPlanAbbreviation =  _selectedVisionPlan == null  ? "": _selectedVisionPlan,
+                MedicalPlanAbbreviations = _selectedMedicalPlans,
+                EapPlanAbbreviation = _selectedMedicalPlans.Count > 0 ? "EAP" : "",
+                LoadCode = _selectedLoadCode,
+                EffectiveDate = _contractRecord.EffectiveDate,
+                TrustName = _contractRecord.trust,
+                BlueRateCategory = _selectedIsComposite ? _selectedRateTypeC : _selectedRateType,
+                KPRateCategory = _selectedIsComposite ? _selectedKpRateTypeC : _selectedKpRateType,
+                GroupName = _contractRecord.EmployerName,
+                IsComposite = _selectedIsComposite,
+                HsaPayType = _selectedHealthEquityType.ToString(),
+                Guid =  _guid
+            };
+            var response = await UWContractManagerService.GenerateRatesReport(_generateRateDto, _selectedReportType,_selectedReportVariation, _guid);
+            
+            isLoading = false;
+            
+            var fileName = $"PA_{_contractRecord.EmployerName}_{_selectedReportVariation.ToString()}_{DateTime.Now.ToString("yyyy")}";
+            var base64Pdf = Convert.ToBase64String(response);
+            if (_selectedReportType == Enums.ReportType.XLS)
+            {
+                    
+                await _jsRuntime.InvokeVoidAsync(
+                    "downloadExcel", Convert.ToBase64String(response), fileName);
+            }
+            else
+            {
+                await _jsRuntime.InvokeVoidAsync("downloadPdf", base64Pdf, fileName);
+            }
+
+            ShowDialog("Rate Report Result", "Rate report has been successfully saved in the Downloads folder.");
+        }
+        catch (Exception e)
+        {
+            isLoading = false;
+            LogError("RunRateReport Error: ", e);
+            AddRateErrorMessage("There was an error encountered while attempting to download the Rate Report from the UW Contract Information system. Please contact IT for further assistance.");
+            ShowCombinedRateErrorMessages();
+            _rateErrorMessages.Clear();
+        }
+    }
+
+    #endregion
+
+    #region Dialog and Error Messages Methods
+
+    private async void ShowDialog(string title, string message)
+    {
+        await DialogService.ShowMessageBox(title, message);
+        if (title == "Success") await LoadContractRecord();
+    }
+
+    private void AddRateErrorMessage(string message)
+    {
+        _rateErrorMessages.Add(message);
+    }
+
+    private void ShowCombinedRateErrorMessages()
+    {
+        if (_rateErrorMessages.Any())
+        {
+            ShowDialog("Please check the following: ", string.Join(", ", _rateErrorMessages));
+            _rateErrorMessages.Clear();
+        }
+    }   
+
+    #endregion
+    
+    private async Task LoadAnotherGroupNumber()
+    {
+       await Reset();
+    }
+
+    private async Task Reset()
+    {
+        await JSRuntime.InvokeVoidAsync("reloadWithoutParams");
+    }
+    
+    private async Task Filter()
+    {
+        try
+        {
+            var filterParam = new PaEmployerFilter
+            {
+                EmployerName = _employerName,
+                EmployerNumber = _employerNumber,
+                Status = _selectedStatus == 101 ? (int?)null : _selectedStatus,
+                Trust = _selectedTrustAbbr,
+                EffectiveDate = _effectiveDate,
+                Guid = _guid
+            };
+
+            _paEmployerList = await UWContractManagerService.GetPaEmployers(filterParam);
+
+            // Auto-select the row if only one employer is returned
+            // if (_paEmployerList.Count() == 1)
+            // {
+            //     var singleEmployer = _paEmployerList.First();
+            //     _guid = singleEmployer.Guid;
+            //     _employerName = singleEmployer.EmployerName;
+            //     _employerNumber = singleEmployer.EmployerNumber;
+            //     _employerStatus = singleEmployer.Status;
+            //     _employerSelected = true;
+            //     selectedRowNumber = 0; // Assuming the first row is selected
+            //     mudTable.SetSelectedItem(singleEmployer); // Set the selected item in the MudTable
+            //     SelectedRowClassFunc(singleEmployer, selectedRowNumber);
+            // }
+        }
+        catch (Exception e)
+        {
+            LogError("UW Contract Initialize Error: ", e);
+            ShowDialog("Error", "No PaEmployer/s returned.Please contact IT.");
+        }
+    }
+    
+}

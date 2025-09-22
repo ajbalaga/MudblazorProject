@@ -1,0 +1,116 @@
+﻿@inherits LayoutComponentBase
+
+<MudThemeProvider Theme="@_theme" IsDarkMode="_isDarkMode"/>
+<MudPopoverProvider/>
+<MudDialogProvider/>
+<MudSnackbarProvider/>
+<MudLayout>
+  <MudAppBar Elevation="1">
+    <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start" OnClick="@((e) => DrawerToggle())"/>
+    <MudText Typo="Typo.h5" Class="ml-3" Style="font-weight: bold;">UW Contract Manager</MudText>
+    <MudSpacer/>
+    <MudIconButton Icon="@(DarkLightModeButtonIcon)" Color="Color.Inherit" OnClick="@DarkModeToggle"/>
+    <MudIconButton Icon="@Icons.Material.Filled.MoreVert" Color="Color.Inherit" Edge="Edge.End"/>
+  </MudAppBar>
+  <MudDrawer @bind-Open="_drawerOpen" ClipMode="DrawerClipMode.Always" Elevation="2">
+    <NavMenu/>
+  </MudDrawer>
+  <MudMainContent Class="mt-16 pa-4">
+    @Body
+  </MudMainContent>
+</MudLayout>
+
+<div id="blazor-error-ui">
+  An unhandled error has occurred.
+  <a href="" class="reload">Reload</a>
+  <a class="dismiss">🗙</a>
+</div>
+
+@code {
+  private bool _drawerOpen = true;
+  private bool _isDarkMode = true;
+  private MudTheme? _theme = null;
+
+  protected override void OnInitialized()
+  {
+    base.OnInitialized();
+    _theme = new()
+    {
+      PaletteLight = _lightPalette,
+      PaletteDark = _darkPalette,
+      LayoutProperties = new LayoutProperties()
+    };
+  }
+
+  private void DrawerToggle()
+  {
+    _drawerOpen = !_drawerOpen;
+  }
+
+  private void DarkModeToggle()
+  {
+    _isDarkMode = !_isDarkMode;
+  }
+
+  private readonly PaletteLight _lightPalette = new()
+  {
+    Primary = "#0052cc",
+    Secondary = "#ffab00",
+    Tertiary = "#0052cc",
+    Info = "#0288d1",
+    Success = "#388e3c",
+    Warning = "#fbc02d",
+    Error = "#d32f2f",
+    Black = "#000000",
+    White = "#ffffff",
+    AppbarText = "#ffffff", // Set to white
+    AppbarBackground = "#20B2AA", // Set to cadet blue
+    DrawerBackground = "#ffffff",
+    GrayLight = "#e0e0e0",
+    GrayLighter = "#f5f5f5",
+    TextPrimary = "#212121",
+    TextSecondary = "#424242", // Darker for better readability
+    TextDisabled = "#757575", // Darker for better readability
+    ActionDefault = "#e0e0e0",
+    ActionDisabled = "#9e9e9e",
+    ActionDisabledBackground = "#e0e0e0",
+    LinesDefault = "#e0e0e0",
+    TableLines = "#e0e0e0",
+    Divider = "#bdbdbd",
+    OverlayLight = "rgba(255,255,255,0.8)",
+  };
+  private readonly PaletteDark _darkPalette = new()
+  {
+    // Primary = "#82b1ff",
+    // Secondary = "#ffcc80",
+    Tertiary = "#82b1ff",
+    Info = "#4fc3f7",
+    Success = "#81c784",
+    Warning = "#ffeb3b",
+    Error = "#e57373",
+    Black = "#000000",
+    White = "#ffffff",
+    AppbarText = "#ffffff",
+    AppbarBackground = "rgba(26,26,39,0.8)",
+    DrawerBackground = "#1a1a27",
+    GrayLight = "#2a2833",
+    GrayLighter = "#1e1e2d",
+    TextPrimary = "#ffffff",
+    TextSecondary = "#e0e0e0", // Lighter for better readability
+    TextDisabled = "#b0bec5", // Lighter for better readability
+    ActionDefault = "#e0e0e0",
+    ActionDisabled = "#9e9e9e",
+    ActionDisabledBackground = "#e0e0e0",
+    LinesDefault = "#33323e",
+    TableLines = "#33323e",
+    Divider = "#292838",
+    OverlayLight = "rgba(26,26,39,0.8)"
+  };
+
+  public string DarkLightModeButtonIcon => _isDarkMode switch
+  {
+    true => Icons.Material.Rounded.AutoMode,
+    false => Icons.Material.Outlined.DarkMode,
+  };
+
+}

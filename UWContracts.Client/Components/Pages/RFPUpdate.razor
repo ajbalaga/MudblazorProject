@@ -1,0 +1,608 @@
+﻿@page "/RFPUpdatePage"
+@using UWContracts.Client.Components.Model
+
+
+<MudContainer MaxWidth="MaxWidth.Large" Class="mt-4">
+ <MudPaper Class="pa-4">
+     @if (isLoading)
+ {
+ <div class="loading-overlay">
+         <MudProgressCircular Indeterminate="true" Color="Color.Primary" Size="Size.Large"/>
+         </div>
+ }
+     <MudText Typo="Typo.h5" Class="ml-2" Style="color:lightseagreen; font-weight: bold;">RFP Update</MudText>
+     <MudContainer MaxWidth="MaxWidth.Large" Class="mt-4">
+         <MudGrid>
+             <MudItem xs="12" sm="3">
+                 <MudTextField @bind-Value="empNum" Label="Employer Number"/>
+                 </MudItem>
+             <MudItem xs="12" sm="3">
+                 @if (!rfpData.Any()){
+                 <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="ImportRFPData">Import</MudButton>
+                 }
+                 else
+                 {
+                     <MudButton Variant="Variant.Filled" Color="Color.Error" OnClick="CancelRFPUpdate">Cancel</MudButton>
+                 }
+             </MudItem>
+             </MudGrid>
+         </MudContainer>
+
+     @if (rfpData.Any())
+ {
+ @foreach (var rfp in rfpData)
+{
+    <MudDivider Class="my-4" Style="border-color: cadetblue; border-width: medium" />
+
+    <MudContainer MaxWidth="MaxWidth.Large" Class="mt-4">
+        <MudGrid>
+            <MudItem xs="12" sm="6">
+                <MudTextField @bind-Value="rfp.Name" Label="Name" ReadOnly="true" Disabled="@(!rfp.IsEditEnabled)" />
+            </MudItem>
+            <MudItem xs="12" sm="3">
+                <MudTextField @bind-Value="rfp.accoundId" Label="Account ID" ReadOnly="true" Disabled="@(!rfp.IsEditEnabled)" />
+            </MudItem>
+            <MudItem xs="12" sm="3">
+                <MudTextField @bind-Value="rfp.BrokerContactId" Label="Broker Contact ID" ReadOnly="true" Disabled="@(!rfp.IsEditEnabled)" />
+            </MudItem>
+        </MudGrid>
+
+        <MudGrid>
+            <MudItem xs="12" sm="3">
+                <MudTextField @bind-Value="rfp.TrustStage" Label="Trust Stage" ReadOnly="true" Disabled="@(!rfp.IsEditEnabled)" />
+            </MudItem>
+            <MudItem xs="12" sm="3">
+                <MudTextField @bind-Value="rfp.Trust" Label="Trust" ReadOnly="true" Disabled="@(!rfp.IsEditEnabled)" />
+            </MudItem>
+            <MudItem xs="12" sm="3">
+                <MudDatePicker @bind-Date="rfp.EffectiveDate" Label="Effective Date" Disabled="@(!rfp.IsEditEnabled)" />
+            </MudItem>
+        </MudGrid>
+
+        <MudGrid>
+            <MudItem xs="12" sm="6">
+                <MudTextField @bind-Value="rfp.RateCategoryAgeBandedBlue" Label="Rate Category Age Banded Blue" Disabled="@(!rfp.IsEditEnabled)" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField @bind-Value="rfp.RateCategoryCompositeBlue" Label="Rate Category Composite Blue" Disabled="@(!rfp.IsEditEnabled)" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField @bind-Value="rfp.RateCategoryAgeBandedKaiser" Label="Rate Category Age Banded Kaiser" Disabled="@(!rfp.IsEditEnabled)" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField @bind-Value="rfp.RateCategoryCompositeKaiser" Label="Rate Category Composite Kaiser" Disabled="@(!rfp.IsEditEnabled)" />
+            </MudItem>
+            <MudItem xs="12" sm="3">
+                <MudTextField @bind-Value="rfp.Load" Label="Load" Disabled="@(!rfp.IsEditEnabled)" />
+            </MudItem>
+        </MudGrid>
+
+        <MudGrid>
+            <MudItem xs="12" sm="3">
+                <MudSwitch @bind-Value="rfp.IsComposite" Label="Has Composite Rates" Disabled="@(!rfp.IsEditEnabled)" Color="@GetSwitchColor(rfp.IsComposite)" />
+            </MudItem>
+            <MudItem xs="12" sm="3">
+                <MudSwitch @bind-Value="rfp.AllowComposite" Label="Allow Composite" Disabled="@(!rfp.IsEditEnabled)" Color="@GetSwitchColor(rfp.AllowComposite)" />
+            </MudItem>
+            <MudItem xs="12" sm="3">
+                <MudSwitch @bind-Value="rfp.AllowAgeBanded" Label="Allow Age-Banded" Disabled="@(!rfp.IsEditEnabled)" Color="@GetSwitchColor(rfp.AllowAgeBanded)" />
+            </MudItem>
+
+            @if (rfp.BrokerContact != null)
+            {
+                <MudItem xs="12" sm="3">
+                    <MudTextField @bind-Value="rfp.BrokerContact.Name" Label="Broker Contact Name" Disabled="@(!rfp.IsEditEnabled)" />
+                </MudItem>
+                <MudItem xs="12" sm="3">
+                    <MudTextField @bind-Value="rfp.BrokerContact.Email" Label="Broker Contact Email" Disabled="@(!rfp.IsEditEnabled)" />
+                </MudItem>
+            }
+
+            <MudItem xs="12" sm="12" Style="display: flex; justify-content: center; align-items: center;">
+                @if (!rfp.IsEditEnabled)
+                {
+                    <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="() => EnableEdit(rfp)">Export</MudButton>
+                }
+                else
+                {
+                    <MudButton Variant="Variant.Filled" Color="Color.Secondary" OnClick="() => SaveRFP(rfp)">Save</MudButton>
+                }
+            </MudItem>
+        </MudGrid>
+    </MudContainer>
+
+    <MudDivider Class="my-4" Style="border-color: cadetblue; border-width: medium" />
+}
+ 
+ }
+     </MudPaper>
+</MudContainer>
+
+
+@code {
+    public string empNum;
+    private IEnumerable<RFP> rfpData = new List<RFP>();
+    private bool isLoading = false;
+
+    private string trustStage = string.Empty;
+    private bool isComposite = false;
+    private bool allowComposite = false;
+    private bool allowAgeBanded = false;
+    private string brokerContactName = string.Empty;
+    private string brokerContactEmail = string.Empty;
+    private List<string> _errorMessages = new List<string>();
+    private bool isEditDisabled = true;
+    public int changeValueCtr = 0;
+    private ClaimsPrincipal _user;
+    private string _email;
+    private string paRenewalGuid;
+    
+    private RFP currentEditItem;
+    private RFP originalItem;
+    private string _selectedTrustStage;
+    private string _selectedTrust;
+    //private List<Trust> _trusts = new();
+    private List<LoadCodes> _loadCodes = new();
+    private List<RateCategory> _rateTypesAb = new();
+    private List<RateCategory> _rateTypesC = new();
+    private bool _isBiit = false;
+    private bool _isBiaw = false;
+    private PaRateCategory _paRateCategory;
+    private bool userConfirmed;
+    
+    private readonly string[] _trustStages =
+    [
+        "0 - Gathering Information ",
+        "1 - NEW RFP ",
+        "2 - UW Assigned ",
+        "2a - UW Pending Addl Info (Sales) ",
+        "2b - UW Pending Carrier Review (UW) ",
+        "3 - Proposal Released to Sales ",
+        "4 - Proposal Out / Decision Mode ",
+        "5 - SOLD ",
+        "5a - PA Received ",
+        "5b - Enrollment Received ",
+        "5c - New Group Team processing ",
+        "6 - Client Status ",
+        "9 - Inactive (no sale) ",
+        "X - DTQ - Producer Review ",
+        "X - DTQ - Inactive "
+    ];
+    
+    // private readonly string[] _trusts =
+    // [
+    //     "MBA","BIAW","CAMPS","NMTA","BIIT","N/A - Not eligible"
+    //     
+    // ];
+    
+   protected override async Task OnInitializedAsync()
+    {
+        // Initialization logic here
+    }
+
+    private async Task ImportRFPData()
+    {
+        try{
+        isLoading = true;
+        rfpData = await UWContractManagerService.GetRFPData(Convert.ToInt32(empNum));
+        isLoading = false;
+        isEditDisabled = true;
+
+        if (rfpData.Any())
+        {
+            var rfp = rfpData.First();
+            rfp.EmployerNumber = empNum;
+            
+            rfp.AllowAgeBanded = !string.IsNullOrEmpty(rfp.RateCategoryAgeBandedBlue) 
+                             || !string.IsNullOrEmpty(rfp.RateCategoryAgeBandedKaiser);
+    
+            rfp.AllowComposite = !string.IsNullOrEmpty(rfp.RateCategoryCompositeBlue) 
+                             || !string.IsNullOrEmpty(rfp.RateCategoryCompositeKaiser);
+            
+            if (rfp.BrokerContact != null)
+            {
+                brokerContactName = rfp.BrokerContact.Name ?? string.Empty;
+                brokerContactEmail = rfp.BrokerContact.Email ?? string.Empty;
+            }
+            
+            if (rfp.EffectiveDate!=null && (DateTime.Now - rfp.EffectiveDate).Value.TotalDays > 90)
+            {
+                ShowDialog("Warning", "The effective date is more than 90 days.");
+            }
+            
+            if (!string.IsNullOrEmpty(rfp.TrustStage))
+            {
+                string normalizedTrustStage = rfp.TrustStage.Replace(" ", "").ToLower();
+                //bool matchFound = false;
+            
+                foreach (var stage in _trustStages)
+                {
+                    if (stage.Replace(" ", "").ToLower() == normalizedTrustStage)
+                    {
+                        _selectedTrustStage = stage;
+                        trustStage = _selectedTrustStage;
+                        //matchFound = true;
+                        break;
+                    }
+                }
+            
+            }
+            
+        }
+        }
+        catch (Exception e)
+        {
+            isLoading = false;
+            LogError("Load RFP Error: ", e);
+            if (!_errorMessages.Contains("RFP not found"))
+            {
+                AddErrorMessage("RFP not found");
+            }
+            ShowCombinedErrorMessages();
+        }
+    }
+    
+    private async Task LoadRateCategories(string trustName, DateTime? effectiveDate)
+    {
+        if (!String.IsNullOrEmpty(trustName))
+        {
+            _isBiaw = trustName.Equals("biaw", StringComparison.OrdinalIgnoreCase);
+            _isBiit = trustName.Equals("biit", StringComparison.OrdinalIgnoreCase);
+        }
+        _rateTypesAb = await UWContractManagerService.GetRateCategories(false, _isBiit, _isBiaw, effectiveDate);
+        _rateTypesC = await UWContractManagerService.GetRateCategories(true, _isBiit, _isBiaw, effectiveDate);
+        
+    }
+    
+    private async Task SaveRFP(RFP rfp)
+    {
+        try
+        {
+            _errorMessages.Clear();
+            var currentItem = new SaveRFPUpdate
+            {
+                IsEditEnabled = false,
+                EmployerNumber = empNum,
+                Load = rfp.Load,
+                Trust = rfp.Trust,
+                TrustStage = rfp.TrustStage,
+                RateCategoryAgeBandedBlue = rfp.RateCategoryAgeBandedBlue,
+                RateCategoryCompositeBlue = rfp.RateCategoryCompositeBlue,
+                RateCategoryAgeBandedKaiser = rfp.RateCategoryAgeBandedKaiser,
+                RateCategoryCompositeKaiser = rfp.RateCategoryCompositeKaiser,
+                AllowComposite = rfp.AllowComposite,
+                AllowAgeBanded = rfp.AllowAgeBanded,
+                IsComposite = rfp.IsComposite,
+                EffectiveDate = rfp.EffectiveDate
+            };
+            
+            if (rfp.EffectiveDate == null)
+            {
+                rfp.IsEditEnabled = false; 
+                AddErrorMessage("Update the effective date in BG");
+                ShowCombinedErrorMessages();
+                return;
+            }
+            
+            if ((DateTime.Now - rfp.EffectiveDate).Value.TotalDays > 90)
+            {
+                rfp.IsEditEnabled = false; 
+                AddErrorMessage("The effective date is more than 90 days.");
+                ShowCombinedErrorMessages();
+                return;
+            }
+            
+            _loadCodes = await UWContractManagerService.GetLoadCodes(rfp.Trust,rfp.EffectiveDate);
+            await LoadRateCategories(rfp.Trust, rfp.EffectiveDate);
+            
+            if (!String.IsNullOrEmpty(currentItem.Load)) CheckLoadCode(currentItem.Load);
+            if (_errorMessages.Any())
+            {
+                rfp.IsEditEnabled = false; 
+                ShowCombinedErrorMessages();
+                return;
+            }
+            //need to show rate categories
+            if (!string.IsNullOrEmpty(currentItem.RateCategoryAgeBandedKaiser) ||
+                !string.IsNullOrEmpty(currentItem.RateCategoryAgeBandedBlue) ||
+                !string.IsNullOrEmpty(currentItem.RateCategoryCompositeBlue) ||
+                !string.IsNullOrEmpty(currentItem.RateCategoryCompositeKaiser) ||
+                !string.IsNullOrEmpty(currentItem.Load))
+            {
+                userConfirmed = await CheckUpdateFromPaRateCategories(currentItem);
+                if (_errorMessages.Any())
+                {
+                    ShowCombinedErrorMessages();
+                    return;
+                }
+                if (userConfirmed)
+                {
+                    // Proceed with saving
+                    var res = await UWContractManagerService.SaveRFPData(currentItem);
+                    if (!string.IsNullOrWhiteSpace(res))
+                    {
+                        rfp.IsEditEnabled = false; 
+                        paRenewalGuid = res;
+                        await LogChanges(rfp);
+                        if (changeValueCtr < 1)
+                        {
+                            rfp.IsEditEnabled = false; 
+                            AddErrorMessage("No modification/s found.");
+                            ShowCombinedErrorMessages();
+                            return;
+                        }          
+                        ShowDialog("Success", "The RFP update was submitted.");
+                        rfp.IsEditEnabled = false;
+                        changeValueCtr = 0;
+                    }
+                    else
+                    {
+                        rfp.IsEditEnabled = false; 
+                        
+                        //need to show rate categories
+                        if (!string.IsNullOrEmpty(currentItem.RateCategoryAgeBandedKaiser) ||
+                            !string.IsNullOrEmpty(currentItem.RateCategoryAgeBandedBlue) ||
+                            !string.IsNullOrEmpty(currentItem.RateCategoryCompositeBlue) ||
+                            !string.IsNullOrEmpty(currentItem.RateCategoryCompositeKaiser) ||
+                            !string.IsNullOrEmpty(currentItem.Load))
+                        {
+                            userConfirmed = await CheckUpdateFromPaRateCategories(currentItem);
+                            if (userConfirmed)
+                            {
+                                // Proceed with error message
+                                ShowDialog("Error", "RFP update technical issue/s. Please contact IT.");
+                                changeValueCtr = 0;
+                                return;
+                            }
+                        }
+                        
+                        ShowDialog("Error", "RFP update technical issue/s. Please contact IT.");
+                    }
+                    currentEditItem = null;
+                    rfp.IsEditEnabled = false;
+                    changeValueCtr = 0;
+                }
+                
+            }
+            else
+            {
+                var res = await UWContractManagerService.SaveRFPData(currentItem);
+                if (!string.IsNullOrWhiteSpace(res))
+                {
+                    rfp.IsEditEnabled = false;
+                    paRenewalGuid = res;
+                    await LogChanges(rfp);
+                    if (changeValueCtr < 1)
+                    {
+                        rfp.IsEditEnabled = false;
+                        AddErrorMessage("No modification/s found.");
+                        ShowCombinedErrorMessages();
+                        return;
+                    }
+
+                    ShowDialog("Success", "The RFP update was submitted.");
+                }
+                else
+                {
+                    rfp.IsEditEnabled = false;
+                    //need to show rate categories
+                    if (!string.IsNullOrEmpty(currentItem.RateCategoryAgeBandedKaiser) ||
+                        !string.IsNullOrEmpty(currentItem.RateCategoryAgeBandedBlue) ||
+                        !string.IsNullOrEmpty(currentItem.RateCategoryCompositeBlue) ||
+                        !string.IsNullOrEmpty(currentItem.RateCategoryCompositeKaiser) ||
+                        !string.IsNullOrEmpty(currentItem.Load))
+                    {
+                        bool userConfirmed = await CheckUpdateFromPaRateCategories(currentItem);
+                        if (_errorMessages.Any())
+                        {
+                            ShowCombinedErrorMessages();
+                            return;
+                        }
+                        if (userConfirmed)
+                        {
+                            // Proceed with error message
+                            ShowDialog("Error", "RFP update technical issue/s. Please contact IT.");
+                            changeValueCtr = 0;
+                            return;
+                        }
+
+                        ShowDialog("Cancelled", "The update was aborted.");
+                        return;
+                    }
+
+                    ShowDialog("Error", "RFP update technical issue/s. Please contact IT.");
+                }
+
+                currentEditItem = null;
+                rfp.IsEditEnabled = false;
+            }
+        }
+        catch (Exception e)
+        {
+            
+            LogError("Save RFP update Error: ", e);
+            AddErrorMessage("Save RFP update error encountered");
+            ShowCombinedErrorMessages();
+        }
+    }
+
+    private void LogError(string context, Exception e)
+    {
+        Console.WriteLine($"{context} | Error: {e.Message}");
+    }
+    
+    private void AddErrorMessage(string message)
+    {
+        _errorMessages.Add(message);
+    }
+    
+    private void ShowCombinedErrorMessages()
+    {
+        if (_errorMessages.Any())
+        {
+            ShowDialog("Error ", string.Join(", ", _errorMessages));
+            _errorMessages.Clear();
+        }
+    }
+    
+    private async void ShowDialog(string title, string message)
+    {
+        await DialogService.ShowMessageBox(title, message);
+    }
+    
+    private void EnableEdit(RFP rfp)
+    {
+        originalItem = new RFP
+        {
+            EmployerNumber = empNum,
+            Name = rfp.Name,
+            accoundId = rfp.accoundId,
+            BrokerContactId = rfp.BrokerContactId,
+            TrustStage = rfp.TrustStage,
+            EffectiveDate = rfp.EffectiveDate,
+            RateCategoryAgeBandedBlue = rfp.RateCategoryAgeBandedBlue,
+            RateCategoryCompositeBlue = rfp.RateCategoryCompositeBlue,
+            RateCategoryAgeBandedKaiser = rfp.RateCategoryAgeBandedKaiser,
+            RateCategoryCompositeKaiser = rfp.RateCategoryCompositeKaiser,
+            AllowAgeBanded = rfp.AllowAgeBanded ,
+            AllowComposite = rfp.AllowComposite ,
+            Load = rfp.Load,
+            IsComposite = rfp.IsComposite ,
+            Trust = rfp.Trust,
+            BrokerContact = rfp.BrokerContact != null ? new BrokerContact
+            {
+                Name = rfp.BrokerContact.Name,
+                Email = rfp.BrokerContact.Email
+            } : null
+        };
+        rfp.AllowAgeBanded = !string.IsNullOrEmpty(rfp.RateCategoryAgeBandedBlue) 
+                             || !string.IsNullOrEmpty(rfp.RateCategoryAgeBandedKaiser);
+    
+        rfp.AllowComposite = !string.IsNullOrEmpty(rfp.RateCategoryCompositeBlue) 
+                             || !string.IsNullOrEmpty(rfp.RateCategoryCompositeKaiser);
+        
+        foreach (var item in rfpData)
+        {
+            item.IsEditEnabled = false; // Reset others
+        }
+
+        if (rfp.EffectiveDate != null)
+        {
+            rfp.IsEditEnabled = true;
+           
+        }
+
+        if (rfp.EffectiveDate == null)
+        {
+            AddErrorMessage("Update the effective date in BG");
+            ShowCombinedErrorMessages();
+            //rfp.IsEditEnabled = false;
+        }
+    }
+
+    private async Task CancelRFPUpdate()
+    {
+        rfpData = new List<RFP>();
+        empNum = null;
+    }
+
+    private async Task ChangeLog(string dataModel, string oldVal, string newVal)
+    {
+        changeValueCtr++;
+        
+        var changeLogVal = new ChangeLog
+        {
+            ID = string.Empty,
+            ChangeDate = DateTime.Now,
+            ChangeForm = "RFP",
+            ChangeField = dataModel,
+            BeforeValue = oldVal,
+            AfterValue = newVal,
+            RelatedGuid = paRenewalGuid,
+            ChangeUser = _email,
+            EmployerNumber = empNum
+        };
+        await UWContractManagerService.AddChangeLog(changeLogVal);
+        
+    }
+    
+    private async Task LogChanges(RFP rfp)
+    {
+        changeValueCtr = 0;
+        if (!string.IsNullOrWhiteSpace(rfp.Load) && rfp.Load != originalItem.Load) await ChangeLog("Load Code", originalItem.Load, rfp.Load);
+        if (!string.IsNullOrWhiteSpace(rfp.RateCategoryAgeBandedBlue) && rfp.RateCategoryAgeBandedBlue != originalItem.RateCategoryAgeBandedBlue) await ChangeLog("Rate Category Age Banded Blue", originalItem.RateCategoryAgeBandedBlue, rfp.RateCategoryAgeBandedBlue);
+        if (!string.IsNullOrWhiteSpace(rfp.RateCategoryCompositeBlue) && rfp.RateCategoryCompositeBlue != originalItem.RateCategoryCompositeBlue) await ChangeLog("Rate Category Composite Blue", originalItem.RateCategoryCompositeBlue, rfp.RateCategoryCompositeBlue);
+        if (!string.IsNullOrWhiteSpace(rfp.RateCategoryAgeBandedKaiser) && rfp.RateCategoryAgeBandedKaiser != originalItem.RateCategoryAgeBandedKaiser) await ChangeLog("Rate Category Age Banded Kaiser", originalItem.RateCategoryAgeBandedKaiser, rfp.RateCategoryAgeBandedKaiser);
+        if (!string.IsNullOrWhiteSpace(rfp.RateCategoryCompositeKaiser) && rfp.RateCategoryCompositeKaiser != originalItem.RateCategoryCompositeKaiser) await ChangeLog("Rate Category Composite Kaiser", originalItem.RateCategoryCompositeKaiser, rfp.RateCategoryCompositeKaiser);
+        if ( rfp.AllowAgeBanded != originalItem.AllowAgeBanded) await ChangeLog("Allow Age Banded", originalItem.AllowAgeBanded.ToString(), rfp.AllowAgeBanded.ToString());
+        if ( rfp.AllowComposite != originalItem.AllowComposite) await ChangeLog("Allow Composite", originalItem.AllowComposite.ToString(), rfp.AllowComposite.ToString());
+        if ( rfp.IsComposite != originalItem.IsComposite) await ChangeLog("Has Composite", originalItem.IsComposite.ToString(), rfp.IsComposite.ToString());
+    }
+    
+    private void CheckLoadCode(string load)
+    {
+        try
+        {
+            if (_loadCodes.All(lc => lc.LoadCode != load))
+            {
+                AddErrorMessage("Load code is not valid");
+            }
+        }
+        catch (Exception e)
+        {
+            LogError("CheckLoadCode", e);
+            AddErrorMessage("Trust name and effective date is needed");
+        }
+    }
+    
+    private Color GetSwitchColor(bool state)
+    {
+        return state ? Color.Success : Color.Error;
+    }
+    private async Task Reset()
+    {
+        await JSRuntime.InvokeVoidAsync("reloadWithoutParams");
+    }
+    private async Task<bool> CheckUpdateFromPaRateCategories(SaveRFPUpdate rfp)
+    {
+        try
+        {
+            // Ensure empNum is defined or passed in
+            int empNum = Convert.ToInt32(rfp.EmployerNumber); // Assuming EmployerNumber is part of rfp
+
+            _paRateCategory = await UWContractManagerService.GetPaRateCategories(empNum, rfp.EffectiveDateRequired);
+
+            if (_paRateCategory == null)
+            {
+                AddErrorMessage("No rate category found. Please verify the employer number and effective date or contact IT.");
+                return false;
+            }
+
+            var parameters = new DialogParameters
+            {
+                ["_paRateCategory"] = _paRateCategory,
+                ["_selectedRateType"] = rfp.RateCategoryAgeBandedBlue,
+                ["_selectedKpRateType"] = rfp.RateCategoryAgeBandedKaiser,
+                ["_selectedRateTypeC"] = rfp.RateCategoryCompositeBlue,
+                ["_selectedKpRateTypeC"] = rfp.RateCategoryAgeBandedKaiser,
+                ["_selectedLoadCode"] = rfp.Load
+            };
+
+            var options = new DialogOptions
+            {
+                CloseButton = false,
+                MaxWidth = MaxWidth.Medium
+            };
+
+            var dialog = DialogService.Show<PaRateCategoryDialog>("PA Rate Categories", parameters, options);
+            var result = await dialog.Result;
+
+            return result.Data is true && !result.Canceled;
+        }
+        catch (Exception e)
+        {
+            AddErrorMessage($"Error checking PA Rate Categories: {e.Message}");
+            return false;
+        }
+    }
+}
